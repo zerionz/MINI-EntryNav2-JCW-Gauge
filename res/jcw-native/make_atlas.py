@@ -2,9 +2,10 @@
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-# Glyph coverage is restricted to the actual instruments, not a general purpose font.
-num = '—0123456789.-'
-sizes = {12:'°CN·mkWrpmBuilt By TAO Github.com/cerary',13:'近 5 分钟',14:num+'g MAX0–100 原厂参考 6.1 s   /   非本车成绩均耗Lkmh·速',15:'冷却液机油温度扭矩功率油门制动挡位转速L/100 kms·hJCW  /  PERFORMANCEVHI°C%',16:'FUEL  /  TRIP计时中制动无数据上次成绩待测s',17:num+'g ↑升挡↓降本次里程 km·行时长:发动机运行中已熄火启动',18:'G - F O R C E剩余油量预计续航本次平均已耗燃油60–10080–120 制动¼ 英里车外内温度蒸发箱12V电瓶',20:num+'%作用释放L/h100 km方向盘转角回正←→左右打EPS待机',23:num+'瞬时油耗最佳 s',25:num+'%',29:num+'0–100 km/h',31:num,35:num+'DPRN',43:num,73:num+'°',76:num}
+# Include printable English at every UI size so newly translated labels never
+# silently drop glyphs. Keep numeric symbols and units used by the renderer.
+chars = ''.join(chr(i) for i in range(32, 127)) + '—–°·¼↑↓←→'
+sizes = {n: chars for n in (12,13,14,15,16,17,18,20,23,25,29,31,35,43,73,76)}
 rows=[]; data=[]
 font_idx=int(sys.argv[2]) if len(sys.argv)>2 else 0
 for n in sorted(sizes):

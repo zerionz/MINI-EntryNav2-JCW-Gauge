@@ -1,3 +1,5 @@
+> **English UI fork:** All four themes, dashboard pages and OPTION menus use English. Visible author footers and credits are removed; upstream licensing and font notices remain intact. Generate native resources with `python3 toolchain/jcw_resources.py /tmp/jcw-resources`; use `toolchain/jcw_arm.py` to build a new ARM package. Original upstream releases do not include these changes.
+
 # MINI EntryNav2 JCW Panoramic Sport Gauge (`MINI-EntryNav2-JCW-Gauge`)
 
 **Language / 语言：** [简体中文](README.md) | [English](README.en.md)
@@ -11,7 +13,7 @@
 A native **MINI F56 JCW** sport instrumentation `PluginApp` (`libGaugeApp.so`) running directly inside EntryNav2's `HmiMain3D` process. Reads **26+ live vehicle telemetry fields** straight from BMW's **CDS (Car Data Service)** bus: **zero external hardware, no OBD dongle, and runs natively without occupying CarPlay**.
 
 > **🚗 Vehicle Compatibility & Prerequisites (Read First)**:
-> - The concentric arc geometry (`centerX = 542` aligned with the F56 circular display), brake deceleration fusion, B48 fuel pulse factor, steering sign calibration, and 4-page Chinese UI were **developed, calibrated, and car-verified on a 2021 MINI F56 JCW (EntryNav2 ARMv7 Linux 3.12.25, firmware `202005181837`, 1280×480 display)**.
+> - The concentric arc geometry (`centerX = 542` aligned with the F56 circular display), brake deceleration fusion, B48 fuel pulse factor, steering sign calibration, and 4-page UI were **developed, calibrated, and car-verified on a 2021 MINI F56 JCW (EntryNav2 ARMv7 Linux 3.12.25, firmware `202005181837`, 1280×480 display)**.
 > - Extracting head-unit libraries for cross-linking and deploying plugins **strictly requires existing `root` SSH access over ENET** on your EntryNav2 head unit. **This repository does NOT provide any tools, keys, or instructions for unlocking SSH access.**
 > - Source-only repository: proprietary OEM libraries (`runtime.tar`, `lib*Framework.A.so`) and companion Android APKs are excluded.
 

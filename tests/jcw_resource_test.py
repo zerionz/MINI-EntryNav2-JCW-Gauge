@@ -1,9 +1,17 @@
 """Exercise the JCW generator independently of the upstream multi-resolution generator."""
-import subprocess, sys, tempfile, unittest, xml.etree.ElementTree as ET
+import io, re, subprocess, sys, tempfile, unittest, zipfile, xml.etree.ElementTree as ET
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 class Resources(unittest.TestCase):
+    def test_ring_font_covers_english(self):
+        atlas = (ROOT/'res/jcw-native/atlas.inc').read_text()
+        rows = re.findall(r'^\{(\d+),(\d+),', atlas, re.M)
+        covered = {(int(code), int(size)) for code, size in rows}
+        for size in (12,13,14,15,16,17,18,20,23,25,29,31,35,43,73,76):
+            for code in range(32, 127):
+                self.assertIn((code, size), covered)
+
     def test_target(self):
         with tempfile.TemporaryDirectory() as d:
             cmd = [sys.executable, str(ROOT/'toolchain/jcw_resources.py'), d]
@@ -23,11 +31,25 @@ class Resources(unittest.TestCase):
                     {'2':'false','3':'true','9':'1280','10':'480','20':'0','21':'0'})
             self.assertEqual([b.get('action') for b in states['10'].findall('./optionComponents/button')], ['8','11','13','14','19'])
             self.assertEqual([(c.tag,c.get('id'),c.get('model')) for c in states['10'].findall('./optionComponents/*')[4:]],
-                [('separator','605',None),('button','614','85'),('separator','606',None),('label','607','47')])
-            # Theme selector state 18: 4 strict 1:1 raAction buttons (30..33) + credit footer
+                [('separator','605',None),('button','614','85')])
+            # Theme selector state 18: 4 strict 1:1 raAction buttons (30..33) without a credit footer
             theme_btns = states['18'].findall('./components/button')
             self.assertEqual([(b.get('action'), b.get('text')) for b in theme_btns],
-                [('30','JCW 圆环'),('31','BMW M4 GT4'),('32','F1 PCU-8D'),('33','WRC Rally1')])
+                [('30','JCW Ring'),('31','BMW M4 GT4'),('32','F1 PCU-8D'),('33','WRC Rally1')])
+            self.assertFalse(xml.findall('.//label'))
+            self.assertIsNone(xml.find('.//textIdModel[@textId="251"]'))
+            with zipfile.ZipFile(io.BytesIO(first['GaugeApp_ALL_Texts.zip'])) as z:
+                for name in z.namelist():
+                    rows = z.read(name).decode().splitlines()
+                    text = '\n'.join(row for row in rows if not row.startswith('100000='))
+                    self.assertNotRegex(text, r'[\u4e00-\u9fff]')
+                    self.assertNotIn('Built By', text)
+                    self.assertNotIn('Github.com', text)
+                    self.assertIn('265=Theme', text)
+            for name in ('jcw_draw.cpp', 'jcw_themes.cpp'):
+                source = (ROOT/'src'/name).read_text()
+                self.assertNotRegex(source, r'[\u4e00-\u9fff]')
+                self.assertNotIn('Built By', source)
             # Global RHMI ID uniqueness across actions, models, events, states, components (excluding <property>)
             all_ids = [el.get('id') for el in xml.iter() if el.tag != 'property' and el.get('id') is not None]
             self.assertEqual(len(all_ids), len(set(all_ids)), f'duplicate RHMI IDs: {all_ids}')

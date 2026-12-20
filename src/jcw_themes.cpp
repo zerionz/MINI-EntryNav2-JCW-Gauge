@@ -183,9 +183,7 @@ void fmtDuration(const View &v, char *out, size_t n) {
   snprintf(out, n, "%d:%02d", mins / 60, mins % 60);
 }
 
-void drawCredit(Canvas &p, int xRight, int yMid) {
-  p.text(xRight, yMid, "Built By TAO · Github.com/cerary", 11, 0x525e6e, 1);
-}
+
 
 int screenToPage(int screen) {
   if (screen == 15 || screen == 2) return 1;
@@ -288,7 +286,7 @@ void drawP0(Canvas &p, const View &v) {
   {
     bool hasOil = valid(v, 1);
     double oil = hasOil ? v.v[1] : 0;
-    p.dduCell(X, Y, cw, ch, "OIL TEMP", "机油 °C",
+    p.dduCell(X, Y, cw, ch, "OIL TEMP", "Oil °C",
               hotOil ? brightRed : cellBg, hotOil ? 0x991016 : hdrBg, white);
     p.text(X + cw / 2, Y + 72, Num(v, 1, 0).s, 66,
            hotOil ? 0x000000 : (!hasOil ? mutedText : (oil < 65 ? cyan : white)), 0);
@@ -297,7 +295,7 @@ void drawP0(Canvas &p, const View &v) {
     int x2 = X + cw + gap;
     bool hasCool = valid(v, 0);
     double cool = hasCool ? v.v[0] : 0;
-    p.dduCell(x2, Y, cw, ch, "COOLANT", "水温 °C",
+    p.dduCell(x2, Y, cw, ch, "COOLANT", "Coolant °C",
               hotWater ? brightRed : cellBg, hotWater ? 0x991016 : hdrBg, white);
     p.text(x2 + cw / 2, Y + 72, Num(v, 0, 0).s, 66,
            hotWater ? 0x000000 : (!hasCool ? mutedText : (cool < 65 ? cyan : white)), 0);
@@ -306,7 +304,7 @@ void drawP0(Canvas &p, const View &v) {
   {
     int y2 = Y + ch + gap;
     double thr = valid(v, 2) ? v.v[2] : 0;
-    p.dduCell(X, y2, cw, ch, "THROTTLE", "油门 %");
+    p.dduCell(X, y2, cw, ch, "THROTTLE", "Throttle %");
     p.text(X + cw / 2, y2 + 68, Num(v, 2, 0).s, 66, white, 0);
     p.fillRect(X + 8, y2 + ch - 12, cw - 16, 6, 0x0b0f14);
     int tw = (int)((cw - 16) * sat(thr / 100.0));
@@ -315,7 +313,7 @@ void drawP0(Canvas &p, const View &v) {
   {
     int x2 = X + cw + gap, y2 = Y + ch + gap;
     double brk = valid(v, 3) ? v.v[3] : 0;
-    p.dduCell(x2, y2, cw, ch, "BRAKE", "制动",
+    p.dduCell(x2, y2, cw, ch, "BRAKE", "Brake",
               braking ? brightRed : cellBg, braking ? 0x991016 : hdrBg, white);
     p.text(x2 + cw / 2, y2 + 68, valid(v, 3) ? (braking ? "ON" : "OFF") : "—", 44,
            braking ? 0x000000 : mutedText, 0);
@@ -336,9 +334,9 @@ void drawP0(Canvas &p, const View &v) {
   }
   // Right Row 1: TORQUE | POWER
   {
-    p.dduCell(xR1, Y, cw, ch, "TORQUE", "扭矩 Nm");
+    p.dduCell(xR1, Y, cw, ch, "TORQUE", "Torque Nm");
     p.text(xR1 + cw / 2, Y + 72, Num(v, 6, 0).s, 66, white, 0);
-    p.dduCell(xR2, Y, cw, ch, "POWER", "功率 kW");
+    p.dduCell(xR2, Y, cw, ch, "POWER", "Power kW");
     p.text(xR2 + cw / 2, Y + 72, Num(v, 7, 0).s, 66, white, 0);
   }
   // Right Row 2: G-FORCE | FUEL
@@ -351,12 +349,12 @@ void drawP0(Canvas &p, const View &v) {
     char gb[24], mb[32];
     if (liveG) snprintf(gb, sizeof gb, "%.2f", gMag); else strcpy(gb, "—");
     if (hasMax) snprintf(mb, sizeof mb, "MAX %.2fg", gMax); else strcpy(mb, "MAX —");
-    p.dduCell(xR1, y2, cw, ch, "G-FORCE", "加速度 g");
+    p.dduCell(xR1, y2, cw, ch, "G-FORCE", "Accel g");
     p.text(xR1 + cw / 2, y2 + 64, gb, 52, gMag >= 0.7 ? amber : white, 0);
     p.text(xR1 + cw / 2, y2 + 104, mb, 15, amber, 0);
 
     bool lowF = valid(v, 20) && v.v[20] < 8.0;
-    p.dduCell(xR2, y2, cw, ch, "FUEL", "余油 L",
+    p.dduCell(xR2, y2, cw, ch, "FUEL", "Fuel L",
               lowF ? amber : cellBg, lowF ? 0x996000 : hdrBg, lowF ? 0x000000 : white);
     p.text(xR2 + cw / 2, y2 + 72, Num(v, 20, 1).s, 66, lowF ? 0x000000 : white, 0);
   }
@@ -364,20 +362,20 @@ void drawP0(Canvas &p, const View &v) {
   const int yR4 = Y + 250 + gap, hR4 = 98;
   const int wSpd = 352, wRpm = 352, wBat = Win - wSpd - wRpm - 2 * gap;
   {
-    p.dduCell(X, yR4, wSpd, hR4, "SPEED", "车速 km/h");
+    p.dduCell(X, yR4, wSpd, hR4, "SPEED", "Speed km/h");
     p.text(X + wSpd / 2, yR4 + 58, Num(v, 28, 0).s, 66, white, 0);
   }
   {
     int xRpm = X + wSpd + gap;
     bool redRpm = rpm >= 6200.0;
-    p.dduCell(xRpm, yR4, wRpm, hR4, "ENGINE RPM", "转速 rpm",
+    p.dduCell(xRpm, yR4, wRpm, hR4, "ENGINE RPM", "Engine rpm",
               redRpm ? brightRed : cellBg, redRpm ? 0x991016 : hdrBg, white);
     p.text(xRpm + wRpm / 2, yR4 + 58, Num(v, 46, 0).s, 66, redRpm ? 0x000000 : white, 0);
   }
   {
     int xBat = X + wSpd + wRpm + 2 * gap;
     bool lowB = valid(v, 42) && v.v[42] < 40.0;
-    p.dduCell(xBat, yR4, wBat, hR4, "BATTERY", "电瓶 %",
+    p.dduCell(xBat, yR4, wBat, hR4, "BATTERY", "Charge %",
               lowB ? brightRed : cellBg, lowB ? 0x991016 : hdrBg, white);
     p.text(xBat + wBat / 2, yR4 + 58, Num(v, 42, 0).s, 66, lowB ? 0x000000 : white, 0);
   }
@@ -428,18 +426,18 @@ void drawP1(Canvas &p, const View &v) {
   bool idleFuel = !valid(v, 24) && valid(v, 25);
   const int wL = 338, hCell = 100;
   bool lowF = valid(v, 20) && v.v[20] < 7.0;
-  p.dduCell(X, Y, wL, hCell, "FUEL ONBOARD", "剩余油量 L",
+  p.dduCell(X, Y, wL, hCell, "FUEL ONBOARD", "Fuel L",
             lowF ? brightRed : cellBg, lowF ? 0x991016 : hdrBg, white);
   p.text(X + wL / 2, Y + 64, Num(v, 20, 1).s, 66, lowF ? 0x000000 : white, 0);
 
-  p.dduCell(X, Y + hCell + gap, wL, hCell, "EST RANGE", "预计续航 km");
+  p.dduCell(X, Y + hCell + gap, wL, hCell, "EST RANGE", "Range km");
   p.text(X + wL / 2, Y + hCell + gap + 64, Num(v, 21, 0).s, 66, white, 0);
 
-  p.dduCell(X, Y + 2 * (hCell + gap), wL, hCell, "INSTANT RATE", idleFuel ? "瞬时 L/h" : "瞬时 L/100");
+  p.dduCell(X, Y + 2 * (hCell + gap), wL, hCell, "INSTANT RATE", idleFuel ? "L/h" : "L/100km");
   p.text(X + wL / 2, Y + 2 * (hCell + gap) + 64, idleFuel ? Num(v, 25, 1).s : Num(v, 24, 1).s, 66, neonYel, 0);
 
   const int xG = X + wL + gap, wG = Win - wL - gap, hG = 3 * hCell + 2 * gap;
-  p.dduCell(xG, Y, wG, hG, "5-MIN CONSUMPTION LOG", "近 5 分钟趋势 (L/100)");
+  p.dduCell(xG, Y, wG, hG, "5-MIN CONSUMPTION LOG", "5-min trend (L/100km)");
   const int gx = xG + 46, gy = Y + 36, gw = wG - 64, gh = hG - 62;
   for (int k = 1; k <= 3; ++k) {
     int ly = gy + gh - (int)(gh * (k * 5.0 / 20.0));
@@ -464,16 +462,15 @@ void drawP1(Canvas &p, const View &v) {
   const int yB = Y + hG + gap, hB = 96;
   const int bw4 = (Win - 3 * gap) / 4;
   char dur[24]; fmtDuration(v, dur, sizeof dur);
-  p.dduCell(X, yB, bw4, hB, "TRIP DIST", "里程 km");
+  p.dduCell(X, yB, bw4, hB, "TRIP DIST", "Distance km");
   p.text(X + bw4 / 2, yB + 60, Num(v, 26, 1).s, 52, white, 0);
-  p.dduCell(X + bw4 + gap, yB, bw4, hB, "STINT TIME", "时长 h:m");
+  p.dduCell(X + bw4 + gap, yB, bw4, hB, "STINT TIME", "h:mm");
   p.text(X + bw4 + gap + bw4 / 2, yB + 60, dur, 52, white, 0);
-  p.dduCell(X + 2 * (bw4 + gap), yB, bw4, hB, "TRIP AVG", "均耗 L/100");
+  p.dduCell(X + 2 * (bw4 + gap), yB, bw4, hB, "TRIP AVG", "L/100km");
   p.text(X + 2 * (bw4 + gap) + bw4 / 2, yB + 60, Num(v, 22, 1).s, 52, amber, 0);
   int x4 = X + 3 * (bw4 + gap), w4 = Win - 3 * (bw4 + gap);
-  p.dduCell(x4, yB, w4, hB, "FUEL USED", "已耗 L");
+  p.dduCell(x4, yB, w4, hB, "FUEL USED", "Used L");
   p.text(x4 + w4 / 2, yB + 60, Num(v, 23, 2).s, 52, white, 0);
-  drawCredit(p, 1172, 464);
 }
 
 void drawP2(Canvas &p, const View &v) {
@@ -481,7 +478,7 @@ void drawP2(Canvas &p, const View &v) {
   drawBezel(p, v, false, running ? "TIMING  RUN" : "PERF  P2");
   const int X = 106, Y = 44, H_IN = 412, gap = 6;
   const int wL = 470;
-  p.dduCell(X, Y, wL, H_IN, running ? "0-100 RUNNING" : "0-100 km/h ACCEL", "原厂参考 6.1s",
+  p.dduCell(X, Y, wL, H_IN, running ? "0-100 RUNNING" : "0-100 km/h ACCEL", "Reference 6.1s",
             cellBg, running ? green : hdrBg, running ? 0x000000 : white);
   char mainT[32];
   if (running) snprintf(mainT, sizeof mainT, "%.2fs", v.v[29]);
@@ -499,18 +496,18 @@ void drawP2(Canvas &p, const View &v) {
   p.text(X + wL / 2, Y + 243, sbuf, 18, white, 0);
 
   int subW = (wL - 36 - gap) / 2;
-  p.dduCell(X + 18, Y + 282, subW, 114, "BEST", "最佳");
+  p.dduCell(X + 18, Y + 282, subW, 114, "BEST", "Best");
   p.text(X + 18 + subW / 2, Y + 348, Num(v, 31, 2, "s").s, 52, green, 0);
-  p.dduCell(X + 18 + subW + gap, Y + 282, subW, 114, "LAST", "上次");
+  p.dduCell(X + 18 + subW + gap, Y + 282, subW, 114, "LAST", "Last");
   p.text(X + 18 + subW + gap + subW / 2, Y + 348, Num(v, 30, 2, "s").s, 52, white, 0);
 
   const int xR = X + wL + gap, wR = 1068 - wL - gap, rh = (H_IN - 3 * gap) / 4;
   struct Split { const char *en; const char *cn; int id; int prec; const char *u; Color accent; };
   Split sp[4] = {
-    {"60–100 km/h", "中段加速",     32, 2, "s", cyan},
-    {"80–120 km/h", "高速超车",     33, 2, "s", green},
-    {"100–0 BRAKE", "百公里制动",   34, 1, "m", brightRed},
-    {"1/4 MILE",    "四分之一英里", 35, 2, "s", amber},
+    {"60–100 km/h", "Acceleration",     32, 2, "s", cyan},
+    {"80–120 km/h", "Overtaking",     33, 2, "s", green},
+    {"100–0 BRAKE", "Braking distance",   34, 1, "m", brightRed},
+    {"1/4 MILE",    "Quarter mile", 35, 2, "s", amber},
   };
   for (int i = 0; i < 4; ++i) {
     int ry = Y + i * (rh + gap);
@@ -523,7 +520,6 @@ void drawP2(Canvas &p, const View &v) {
     p.text(xR + wR - 18, ry + rh / 2 + 2, has ? Num(v, sp[i].id, sp[i].prec, sp[i].u).s : "—",
            66, has ? white : mutedText, 1);
   }
-  drawCredit(p, 1172, 464);
 }
 
 void drawP3(Canvas &p, const View &v) {
@@ -532,7 +528,7 @@ void drawP3(Canvas &p, const View &v) {
   const int wL = 336, wM = 368, wR = Win - wL - wM - 2 * gap;
   const int xM = X + wL + gap, xR = xM + wM + gap;
 
-  p.dduCell(X, Y, wL, H_IN, "STEERING ANGLE", "方向盘转角");
+  p.dduCell(X, Y, wL, H_IN, "STEERING ANGLE", "Steering angle");
   double deg = clampedSteer(v);
   double cx = X + wL / 2.0, cy = Y + 178.0, r = 106.0;
   p.ringArc(cx, cy, r, 0, 359, 0x2e3744, 4.0, 235);
@@ -560,40 +556,39 @@ void drawP3(Canvas &p, const View &v) {
   char stTxt[32];
   if (valid(v, 38)) {
     int d = (int)(fabs(deg) + 0.5);
-    if (d < 2) strcpy(stTxt, "0° 回正");
+    if (d < 2) strcpy(stTxt, "0° CENTER");
     else snprintf(stTxt, sizeof stTxt, "%s %d°", deg > 0 ? "L" : "R", d);
   } else strcpy(stTxt, "—");
   p.text(X + wL / 2, Y + 356, stTxt, 52, white, 0);
 
   const int ch = (H_IN - 3 * gap) / 4;
-  p.dduCell(xM, Y, wM, ch, "AMBIENT TEMP", "车外温度 °C");
+  p.dduCell(xM, Y, wM, ch, "AMBIENT TEMP", "Outside °C");
   p.text(xM + wM - 16, Y + 60, Num(v, 39, 1, "°").s, 52, white, 1);
 
-  p.dduCell(xM, Y + ch + gap, wM, ch, "CABIN TEMP", "车内温度 °C");
+  p.dduCell(xM, Y + ch + gap, wM, ch, "CABIN TEMP", "Cabin °C");
   p.text(xM + wM - 16, Y + ch + gap + 60, Num(v, 40, 1, "°").s, 52, white, 1);
 
-  p.dduCell(xM, Y + 2 * (ch + gap), wM, ch, "A/C EVAP", "空调蒸发箱 °C");
+  p.dduCell(xM, Y + 2 * (ch + gap), wM, ch, "A/C EVAP", "Evaporator °C");
   p.text(xM + wM - 16, Y + 2 * (ch + gap) + 60, Num(v, 41, 1, "°").s, 52, cyan, 1);
 
   bool lowB = valid(v, 42) && v.v[42] < 40.0;
-  p.dduCell(xM, Y + 3 * (ch + gap), wM, H_IN - 3 * (ch + gap), "12V BATTERY", "电瓶电量 %",
+  p.dduCell(xM, Y + 3 * (ch + gap), wM, H_IN - 3 * (ch + gap), "12V BATTERY", "Charge %",
             lowB ? brightRed : cellBg, lowB ? 0x991016 : hdrBg, white);
   p.text(xM + wM - 16, Y + 3 * (ch + gap) + 60, Num(v, 42, 0, "%").s, 52, lowB ? 0x000000 : green, 1);
 
   int eng = engineCode(v);
   bool engOn = (eng == 2);
-  p.dduCell(xR, Y, wR, 146, "ENGINE STATE", "发动机状态",
+  p.dduCell(xR, Y, wR, 146, "ENGINE STATE", "Engine state",
             engOn ? green : cellBg, engOn ? 0x0e8c3a : hdrBg, engOn ? 0x000000 : white);
-  const char *engStr = eng == 2 ? "RUN  运行中" : (eng == 1 ? "START  启动" : (eng == 0 ? "OFF  已熄火" : "—"));
+  const char *engStr = eng == 2 ? "RUNNING" : (eng == 1 ? "STARTING" : (eng == 0 ? "OFF" : "—"));
   p.text(xR + wR / 2, Y + 88, engStr, 32, engOn ? 0x000000 : (eng < 0 ? mutedText : amber), 0);
 
-  p.dduCell(xR, Y + 146 + gap, wR, 126, "BC AVG FUEL", "长期均耗 L/100");
+  p.dduCell(xR, Y + 146 + gap, wR, 126, "BC AVG FUEL", "Average L/100km");
   p.text(xR + wR / 2, Y + 146 + gap + 76, Num(v, 44, 1).s, 66, amber, 0);
 
   int y3 = Y + 272 + 2 * gap;
-  p.dduCell(xR, y3, wR, H_IN - (y3 - Y), "BC AVG SPEED", "长期均速 km/h");
+  p.dduCell(xR, y3, wR, H_IN - (y3 - Y), "BC AVG SPEED", "Average km/h");
   p.text(xR + wR / 2, y3 + 76, Num(v, 45, 1).s, 66, white, 0);
-  drawCredit(p, 1172, 464);
 }
 } // namespace gt4
 
@@ -696,7 +691,7 @@ void drawP0(Canvas &p, const View &v) {
     const int rh = 96;
     if (hotOil) p.fillRect(X + 1, Y + 1, wL - 1, rh - 1, red);
     p.text(X + 12, Y + 22, "TOIL", 15, hotOil ? 0x000000 : labelCol, -1);
-    p.text(X + 12, Y + 48, "机油 °C", 15, hotOil ? 0x000000 : mutedText, -1);
+    p.text(X + 12, Y + 48, "Oil °C", 15, hotOil ? 0x000000 : mutedText, -1);
     bool hasOil = valid(v, 1);
     double oil = hasOil ? v.v[1] : 0;
     p.text(X + wL - 14, Y + 50, Num(v, 1, 0, "°").s, 66, hotOil ? 0x000000 : (!hasOil ? mutedText : (oil < 65 ? cyan : white)), 1);
@@ -706,7 +701,7 @@ void drawP0(Canvas &p, const View &v) {
     const int y2 = Y + 96, rh = 96;
     if (hotWater) p.fillRect(X + 1, y2 + 1, wL - 1, rh - 1, red);
     p.text(X + 12, y2 + 22, "TWATER", 15, hotWater ? 0x000000 : labelCol, -1);
-    p.text(X + 12, y2 + 48, "水温 °C", 15, hotWater ? 0x000000 : mutedText, -1);
+    p.text(X + 12, y2 + 48, "Coolant °C", 15, hotWater ? 0x000000 : mutedText, -1);
     bool hasCool = valid(v, 0);
     double cool = hasCool ? v.v[0] : 0;
     p.text(X + wL - 14, y2 + 50, Num(v, 0, 0, "°").s, 66, hotWater ? 0x000000 : (!hasCool ? mutedText : (cool < 65 ? cyan : white)), 1);
@@ -781,7 +776,7 @@ void drawP0(Canvas &p, const View &v) {
     const int yB = Y + 278, hB = 44;
     Color bg = hint == 1 ? neonYel : (hint == 2 ? cyan : purple);
     Color fg = (hint == 1 || hint == 2) ? 0x000000 : white;
-    const char *txt = hint == 1 ? "↑ SHIFT  升挡" : (hint == 2 ? "↓ DOWN  降挡" : "SPORT  //  JCW");
+    const char *txt = hint == 1 ? "SHIFT UP" : (hint == 2 ? "SHIFT DOWN" : "SPORT  //  JCW");
     p.fillRect(xM + 1, yB + 1, wM - 1, hB - 1, bg);
     p.text(xM + wM / 2, yB + hB / 2, txt, 24, fg, 0);
     p.fillRect(xM, yB + hB, wM, 1, majorLine);
@@ -797,13 +792,13 @@ void drawP0(Canvas &p, const View &v) {
   bool idleFuel = !valid(v, 24) && valid(v, 25);
   struct KVRow { const char *tag; const char *cn; const char *unit; char val[32]; Color vCol; };
   KVRow rows[6];
-  rows[0].tag = "TRQ";  rows[0].cn = "扭矩"; rows[0].unit = "Nm";    snprintf(rows[0].val, 32, "%s", Num(v, 6, 0).s);  rows[0].vCol = neonYel;
-  rows[1].tag = "PWR";  rows[1].cn = "功率"; rows[1].unit = "kW";    snprintf(rows[1].val, 32, "%s", Num(v, 7, 0).s);  rows[1].vCol = white;
-  rows[2].tag = "FUEL"; rows[2].cn = "余油"; rows[2].unit = "L";     snprintf(rows[2].val, 32, "%s", Num(v, 20, 1).s); rows[2].vCol = white;
-  rows[3].tag = "INST"; rows[3].cn = "瞬时"; rows[3].unit = idleFuel ? "L/h" : "L/100";
+  rows[0].tag = "TRQ";  rows[0].cn = "Torque"; rows[0].unit = "Nm";    snprintf(rows[0].val, 32, "%s", Num(v, 6, 0).s);  rows[0].vCol = neonYel;
+  rows[1].tag = "PWR";  rows[1].cn = "Power"; rows[1].unit = "kW";    snprintf(rows[1].val, 32, "%s", Num(v, 7, 0).s);  rows[1].vCol = white;
+  rows[2].tag = "FUEL"; rows[2].cn = "Fuel"; rows[2].unit = "L";     snprintf(rows[2].val, 32, "%s", Num(v, 20, 1).s); rows[2].vCol = white;
+  rows[3].tag = "INST"; rows[3].cn = "Instant"; rows[3].unit = idleFuel ? "L/h" : "L/100";
   snprintf(rows[3].val, 32, "%s", idleFuel ? Num(v, 25, 1).s : Num(v, 24, 1).s); rows[3].vCol = orange;
-  rows[4].tag = "AVG";  rows[4].cn = "均耗"; rows[4].unit = "L/100"; snprintf(rows[4].val, 32, "%s", Num(v, 22, 1).s); rows[4].vCol = cyan;
-  rows[5].tag = "BATT"; rows[5].cn = "电瓶"; rows[5].unit = "%";     snprintf(rows[5].val, 32, "%s", Num(v, 42, 0).s); rows[5].vCol = (valid(v,42) && v.v[42] < 40.0) ? red : green;
+  rows[4].tag = "AVG";  rows[4].cn = "Avg fuel"; rows[4].unit = "L/100"; snprintf(rows[4].val, 32, "%s", Num(v, 22, 1).s); rows[4].vCol = cyan;
+  rows[5].tag = "BATT"; rows[5].cn = "Battery"; rows[5].unit = "%";     snprintf(rows[5].val, 32, "%s", Num(v, 42, 0).s); rows[5].vCol = (valid(v,42) && v.v[42] < 40.0) ? red : green;
 
   for (int i = 0; i < 6; ++i) {
     int ry0 = Y + (i * H_IN) / 6;
@@ -834,21 +829,21 @@ void drawP1(Canvas &p, const View &v) {
       bool lowF = valid(v, 20) && v.v[20] < 7.0;
       if (lowF) p.fillRect(X + 1, ry + 1, wL - 1, rh - 1, red);
       p.text(X + 12, ry + 26, "ONBOARD", 18, lowF ? 0x000000 : labelCol, -1);
-      p.text(X + 12, ry + 56, "剩余油量 L", 15, lowF ? 0x000000 : mutedText, -1);
+      p.text(X + 12, ry + 56, "Fuel L", 15, lowF ? 0x000000 : mutedText, -1);
       p.text(X + wL - 16, ry + rh / 2 + 4, Num(v, 20, 1).s, 66, lowF ? 0x000000 : white, 1);
     } else if (i == 1) {
       p.text(X + 12, ry + 26, "RANGE", 18, labelCol, -1);
-      p.text(X + 12, ry + 56, "预计续航 km", 15, mutedText, -1);
+      p.text(X + 12, ry + 56, "Range km", 15, mutedText, -1);
       p.text(X + wL - 16, ry + rh / 2 + 4, Num(v, 21, 0).s, 66, cyan, 1);
     } else {
       p.text(X + 12, ry + 26, "INST", 18, labelCol, -1);
-      p.text(X + 12, ry + 56, idleFuel ? "瞬时 L/h" : "瞬时 L/100", 15, mutedText, -1);
+      p.text(X + 12, ry + 56, idleFuel ? "L/h" : "L/100km", 15, mutedText, -1);
       p.text(X + wL - 16, ry + rh / 2 + 4, idleFuel ? Num(v, 25, 1).s : Num(v, 24, 1).s, 66, neonYel, 1);
     }
   }
 
   p.text(xR + 14, Y + 20, "5-MIN CONSUMPTION TRACE (L/100)", 13, labelCol, -1);
-  p.text(X + Win - 14, Y + 20, "近 5 分钟趋势", 15, mutedText, 1);
+  p.text(X + Win - 14, Y + 20, "5-min trend", 15, mutedText, 1);
   const int gx = xR + 48, gy = Y + 42, gw = wR - 66, gh = hTop - 72;
   for (int k = 1; k <= 3; ++k) {
     int ly = gy + gh - (int)(gh * (k * 5.0 / 20.0));
@@ -882,7 +877,6 @@ void drawP1(Canvas &p, const View &v) {
     p.text(bx + 12, yB + 18, tags[i], 13, labelCol, -1);
     p.text(bx + bw4 / 2, yB + 60, vals[i], 52, cols[i], 0);
   }
-  drawCredit(p, 1196, 464);
 }
 
 void drawP2(Canvas &p, const View &v) {
@@ -916,17 +910,17 @@ void drawP2(Canvas &p, const View &v) {
 
   p.fillRect(X, Y + 282, wL, 1, gridLine);
   p.fillRect(X + wL / 2, Y + 282, 1, H_IN - 282, gridLine);
-  p.text(X + 14, Y + 302, "BEST  最佳", 15, magenta, -1);
+  p.text(X + 14, Y + 302, "BEST", 15, magenta, -1);
   p.text(X + wL / 4, Y + 358, Num(v, 31, 2, "s").s, 52, magenta, 0);
-  p.text(X + wL / 2 + 14, Y + 302, "LAST  上次", 15, cyan, -1);
+  p.text(X + wL / 2 + 14, Y + 302, "LAST", 15, cyan, -1);
   p.text(X + (wL * 3) / 4, Y + 358, Num(v, 30, 2, "s").s, 52, cyan, 0);
 
   struct Split { const char *en; const char *cn; int id; int prec; const char *u; Color col; };
   Split sp[4] = {
-    {"60–100 km/h", "中段加速",     32, 2, "s", cyan},
-    {"80–120 km/h", "高速超车",     33, 2, "s", green},
-    {"100–0 BRAKE", "百公里制动",   34, 1, "m", red},
-    {"1/4 MILE",    "四分之一英里", 35, 2, "s", magenta},
+    {"60–100 km/h", "Acceleration",     32, 2, "s", cyan},
+    {"80–120 km/h", "Overtaking",     33, 2, "s", green},
+    {"100–0 BRAKE", "Braking distance",   34, 1, "m", red},
+    {"1/4 MILE",    "Quarter mile", 35, 2, "s", magenta},
   };
   for (int i = 0; i < 4; ++i) {
     int ry0 = Y + (i * H_IN) / 4, rh = ((i + 1) * H_IN) / 4 - (i * H_IN) / 4;
@@ -937,7 +931,6 @@ void drawP2(Canvas &p, const View &v) {
     p.text(xR + wR - 20, ry0 + rh / 2 + 2, has ? Num(v, sp[i].id, sp[i].prec, sp[i].u).s : "—",
            66, has ? sp[i].col : mutedText, 1);
   }
-  drawCredit(p, 1196, 464);
 }
 
 void drawP3(Canvas &p, const View &v) {
@@ -950,7 +943,7 @@ void drawP3(Canvas &p, const View &v) {
   p.fillRect(xR, Y, 1, H_IN, majorLine);
 
   p.text(X + 14, Y + 20, "STEERING", 15, labelCol, -1);
-  p.text(X + wL - 14, Y + 20, "方向盘转角", 15, mutedText, 1);
+  p.text(X + wL - 14, Y + 20, "Steering angle", 15, mutedText, 1);
   double deg = clampedSteer(v);
   double cx = X + wL / 2.0, cy = Y + 166.0, r = 106.0;
   p.ringArc(cx, cy, r, 0, 359, 0x3b4654, 3.5, 235);
@@ -978,16 +971,16 @@ void drawP3(Canvas &p, const View &v) {
   char stTxt[32];
   if (valid(v, 38)) {
     int d = (int)(fabs(deg) + 0.5);
-    if (d < 2) strcpy(stTxt, "0° 回正");
+    if (d < 2) strcpy(stTxt, "0° CENTER");
     else snprintf(stTxt, sizeof stTxt, "%s %d°", deg > 0 ? "L" : "R", d);
   } else strcpy(stTxt, "—");
   p.text(X + wL / 2, Y + 362, stTxt, 52, cyan, 0);
 
   struct TSpec { const char *en; const char *cn; int id; Color col; };
   TSpec ts[3] = {
-    {"EXTERNAL", "车外温度",   39, cyan},
-    {"INTERIOR", "车内温度",   40, neonYel},
-    {"A/C EVAP", "空调蒸发箱", 41, white},
+    {"EXTERNAL", "Outside",   39, cyan},
+    {"INTERIOR", "Cabin",   40, neonYel},
+    {"A/C EVAP", "Evaporator", 41, white},
   };
   for (int i = 0; i < 3; ++i) {
     int ty = Y + (i * H_IN) / 3, th = ((i + 1) * H_IN) / 3 - (i * H_IN) / 3;
@@ -1002,7 +995,7 @@ void drawP3(Canvas &p, const View &v) {
   const int hE = 126, hB = 140;
   if (engOn) p.fillRect(xR + 1, Y + 1, wR - 2, hE - 1, green);
   p.text(xR + 14, Y + 20, "ENGINE", 13, engOn ? 0x000000 : labelCol, -1);
-  const char *engStr = eng == 2 ? "RUN  运行中" : (eng == 1 ? "START  启动" : (eng == 0 ? "OFF  已熄火" : "—"));
+  const char *engStr = eng == 2 ? "RUNNING" : (eng == 1 ? "STARTING" : (eng == 0 ? "OFF" : "—"));
   p.text(xR + wR / 2, Y + 72, engStr, 32, engOn ? 0x000000 : (eng < 0 ? mutedText : orange), 0);
   p.fillRect(xR, Y + hE, wR, 1, majorLine);
 
@@ -1018,7 +1011,6 @@ void drawP3(Canvas &p, const View &v) {
   p.text(xR + wR / 4, yBC + 84, Num(v, 44, 1).s, 52, magenta, 0);
   p.text(xR + (wR * 3) / 4, yBC + 26, "BC SPD", 13, labelCol, 0);
   p.text(xR + (wR * 3) / 4, yBC + 84, Num(v, 45, 1).s, 52, cyan, 0);
-  drawCredit(p, 1196, 464);
 }
 } // namespace f1
 
@@ -1098,7 +1090,7 @@ void drawP0(Canvas &p, const View &v) {
   {
     const int h1 = 154;
     p.text(X + 16, Y + 22, "SPEED", 18, rallyYel, -1);
-    p.text(X + wL - 14, Y + 22, "车速 km/h", 15, labelCol, 1);
+    p.text(X + wL - 14, Y + 22, "Speed km/h", 15, labelCol, 1);
     p.text(X + wL / 2, Y + 94, Num(v, 28, 0).s, 96, white, 0);
     p.fillRect(X, Y + h1, wL, 3, heavyLine);
   }
@@ -1107,12 +1099,12 @@ void drawP0(Canvas &p, const View &v) {
     p.fillRect(X + hw, y2, 2, h2, subLine);
     if (hotOil) p.fillRect(X + 3, y2 + 3, hw - 3, h2 - 3, rallyRed);
     p.text(X + 14, y2 + 22, "OIL", 18, hotOil ? 0x000000 : rallyYel, -1);
-    p.text(X + hw - 10, y2 + 22, "机油", 15, hotOil ? 0x000000 : labelCol, 1);
+    p.text(X + hw - 10, y2 + 22, "Oil", 15, hotOil ? 0x000000 : labelCol, 1);
     p.text(X + hw / 2, y2 + 86, Num(v, 1, 0, "°").s, 66, hotOil ? 0x000000 : white, 0);
 
     if (hotWater) p.fillRect(X + hw + 2, y2 + 3, hw - 5, h2 - 3, rallyRed);
     p.text(X + hw + 14, y2 + 22, "WTR", 18, hotWater ? 0x000000 : rallyBlu, -1);
-    p.text(X + wL - 12, y2 + 22, "水温", 15, hotWater ? 0x000000 : labelCol, 1);
+    p.text(X + wL - 12, y2 + 22, "Coolant", 15, hotWater ? 0x000000 : labelCol, 1);
     p.text(X + hw + hw / 2, y2 + 86, Num(v, 0, 0, "°").s, 66, hotWater ? 0x000000 : white, 0);
     p.fillRect(X, y2 + h2, wL, 3, heavyLine);
   }
@@ -1143,33 +1135,33 @@ void drawP0(Canvas &p, const View &v) {
       p.fillRect(xM + 8, Y + 10, 26, hGear - 20, rallyRed);
       p.fillRect(xR - 34, Y + 10, 26, hGear - 20, rallyRed);
       p.fillRect(xM + 42, Y + 10, wM - 84, 34, rallyRed);
-      p.text(xM + wM / 2, Y + 27, "↑ SHIFT UP 升挡 ↑", 24, white, 0);
+      p.text(xM + wM / 2, Y + 27, "SHIFT UP", 24, white, 0);
     } else if (hint == 2) {
       p.fillRect(xM + 8, Y + 10, 26, hGear - 20, rallyBlu);
       p.fillRect(xR - 34, Y + 10, 26, hGear - 20, rallyBlu);
       p.fillRect(xM + 42, Y + 10, wM - 84, 34, rallyBlu);
-      p.text(xM + wM / 2, Y + 27, "↓ DOWNSHIFT 降挡 ↓", 24, 0x000000, 0);
+      p.text(xM + wM / 2, Y + 27, "DOWNSHIFT", 24, 0x000000, 0);
     } else {
       p.text(xM + 18, Y + 22, "GEAR", 18, labelCol, -1);
-      p.text(xR - 18, Y + 22, gear >= 5 ? "AUTO D" : "挡位", 15, labelCol, 1);
+      p.text(xR - 18, Y + 22, gear >= 5 ? "AUTO D" : "Gear", 15, labelCol, 1);
     }
     p.text(xM + wM / 2, Y + (shiftNow || hint == 2 ? 172 : 156), gNames[gear], 184, gearCol, 0);
 
     p.fillRect(xM, yRpm, wM, 3, heavyLine);
     if (rpm >= 6200.0) p.fillRect(xM + 3, yRpm + 3, wM - 3, hRpm - 6, rallyRed);
     p.text(xM + 18, yRpm + 22, "RPM", 18, rpm >= 6200 ? 0x000000 : rallyYel, -1);
-    p.text(xR - 18, yRpm + 22, "转速", 15, rpm >= 6200 ? 0x000000 : labelCol, 1);
+    p.text(xR - 18, yRpm + 22, "RPM", 15, rpm >= 6200 ? 0x000000 : labelCol, 1);
     p.text(xM + wM / 2, yRpm + 70, Num(v, 46, 0).s, 66, rpm >= 6200 ? 0x000000 : white, 0);
   }
   {
     const int h1 = 154, hw = wR / 2;
     p.fillRect(xR + hw, Y, 2, h1, subLine);
     p.text(xR + 14, Y + 22, "TRQ", 18, rallyOrg, -1);
-    p.text(xR + hw - 10, Y + 22, "扭矩 Nm", 15, labelCol, 1);
+    p.text(xR + hw - 10, Y + 22, "Torque Nm", 15, labelCol, 1);
     p.text(xR + hw / 2, Y + 92, Num(v, 6, 0).s, 66, white, 0);
 
     p.text(xR + hw + 14, Y + 22, "PWR", 18, rallyBlu, -1);
-    p.text(xR + wR - 14, Y + 22, "功率 kW", 15, labelCol, 1);
+    p.text(xR + wR - 14, Y + 22, "Power kW", 15, labelCol, 1);
     p.text(xR + hw + hw / 2, Y + 92, Num(v, 7, 0).s, 66, white, 0);
     p.fillRect(xR, Y + h1, wR, 3, heavyLine);
   }
@@ -1207,13 +1199,13 @@ void drawP0(Canvas &p, const View &v) {
     bool lowF = valid(v, 20) && v.v[20] < 8.0;
     if (lowF) p.fillRect(xR + 3, y3 + 3, hw - 3, h3 - 6, rallyYel);
     p.text(xR + 14, y3 + 22, "FUEL", 18, lowF ? 0x000000 : rallyGrn, -1);
-    p.text(xR + hw - 10, y3 + 22, "余油 L", 15, lowF ? 0x000000 : labelCol, 1);
+    p.text(xR + hw - 10, y3 + 22, "Fuel L", 15, lowF ? 0x000000 : labelCol, 1);
     p.text(xR + hw / 2, y3 + 74, Num(v, 20, 1).s, 52, lowF ? 0x000000 : white, 0);
 
     bool lowB = valid(v, 42) && v.v[42] < 40.0;
     if (lowB) p.fillRect(xR + hw + 2, y3 + 3, hw - 5, h3 - 6, rallyRed);
     p.text(xR + hw + 14, y3 + 22, "BATT", 18, lowB ? 0x000000 : rallyBlu, -1);
-    p.text(xR + wR - 14, y3 + 22, "电瓶 %", 15, lowB ? 0x000000 : labelCol, 1);
+    p.text(xR + wR - 14, y3 + 22, "Charge %", 15, lowB ? 0x000000 : labelCol, 1);
     p.text(xR + hw + hw / 2, y3 + 74, Num(v, 42, 0).s, 52, lowB ? 0x000000 : white, 0);
   }
 }
@@ -1229,11 +1221,11 @@ void drawP1(Canvas &p, const View &v) {
 
   const int cw = Win / 4;
   for (int i = 1; i < 4; ++i) p.fillRect(X + i * cw, Y, 2, hTop, subLine);
-  p.text(X + 14, Y + 22, "FUEL REM", 18, rallyGrn, -1); p.text(X + cw - 12, Y + 22, "余油 L", 15, labelCol, 1);
+  p.text(X + 14, Y + 22, "FUEL REM", 18, rallyGrn, -1); p.text(X + cw - 12, Y + 22, "Fuel L", 15, labelCol, 1);
   p.text(X + cw / 2, Y + 90, Num(v, 20, 1).s, 66, white, 0);
-  p.text(X + cw + 14, Y + 22, "RANGE", 18, rallyBlu, -1); p.text(X + 2 * cw - 12, Y + 22, "续航 km", 15, labelCol, 1);
+  p.text(X + cw + 14, Y + 22, "RANGE", 18, rallyBlu, -1); p.text(X + 2 * cw - 12, Y + 22, "Range km", 15, labelCol, 1);
   p.text(X + cw + cw / 2, Y + 90, Num(v, 21, 0).s, 66, white, 0);
-  p.text(X + 2 * cw + 14, Y + 22, "STAGE AVG", 18, rallyYel, -1); p.text(X + 3 * cw - 12, Y + 22, "均耗", 15, labelCol, 1);
+  p.text(X + 2 * cw + 14, Y + 22, "STAGE AVG", 18, rallyYel, -1); p.text(X + 3 * cw - 12, Y + 22, "Avg fuel", 15, labelCol, 1);
   p.text(X + 2 * cw + cw / 2, Y + 90, Num(v, 22, 1).s, 66, rallyYel, 0);
   p.text(X + 3 * cw + 14, Y + 22, "INSTANT", 18, rallyOrg, -1); p.text(X + Win - 14, Y + 22, idleFuel ? "L/h" : "L/100", 13, labelCol, 1);
   p.text(X + 3 * cw + cw / 2, Y + 90, idleFuel ? Num(v, 25, 1).s : Num(v, 24, 1).s, 66, rallyOrg, 0);
@@ -1259,13 +1251,12 @@ void drawP1(Canvas &p, const View &v) {
   char dur[24]; fmtDuration(v, dur, sizeof dur);
   p.fillRect(X + w3, y3, 2, h3, subLine);
   p.fillRect(X + 2 * w3, y3, 2, h3, subLine);
-  p.text(X + 16, y3 + 20, "TRIP  本次里程", 15, labelCol, -1);
+  p.text(X + 16, y3 + 20, "TRIP", 15, labelCol, -1);
   p.text(X + w3 - 18, y3 + 50, Num(v, 26, 1, " km").s, 44, white, 1);
-  p.text(X + w3 + 16, y3 + 20, "TIME  行驶时长", 15, labelCol, -1);
+  p.text(X + w3 + 16, y3 + 20, "TIME", 15, labelCol, -1);
   p.text(X + 2 * w3 - 18, y3 + 50, dur, 44, white, 1);
-  p.text(X + 2 * w3 + 16, y3 + 20, "USED  已耗燃油", 15, labelCol, -1);
+  p.text(X + 2 * w3 + 16, y3 + 20, "USED", 15, labelCol, -1);
   p.text(X + Win - 18, y3 + 50, Num(v, 23, 2, " L").s, 44, rallyYel, 1);
-  drawCredit(p, 1218, 466);
 }
 
 void drawP2(Canvas &p, const View &v) {
@@ -1278,7 +1269,7 @@ void drawP2(Canvas &p, const View &v) {
 
   if (running) {
     p.fillRect(X + 3, Y + 3, wL - 3, 42, rallyGrn);
-    p.text(X + wL / 2, Y + 24, "STAGE LAUNCH  计时中", 24, 0x000000, 0);
+    p.text(X + wL / 2, Y + 24, "STAGE LAUNCH", 24, 0x000000, 0);
   } else {
     p.fillRect(X + 3, Y + 3, wL - 3, 42, rallyYel);
     p.text(X + wL / 2, Y + 24, "0–100 km/h  ACCEL", 24, 0x000000, 0);
@@ -1300,17 +1291,17 @@ void drawP2(Canvas &p, const View &v) {
 
   p.fillRect(X, Y + 286, wL, 3, heavyLine);
   p.fillRect(X + wL / 2, Y + 286, 2, H_IN - 286, subLine);
-  p.text(X + wL / 4, Y + 310, "BEST  最佳", 18, rallyGrn, 0);
+  p.text(X + wL / 4, Y + 310, "BEST", 18, rallyGrn, 0);
   p.text(X + wL / 4, Y + 362, Num(v, 31, 2, "s").s, 52, rallyGrn, 0);
-  p.text(X + (wL * 3) / 4, Y + 310, "LAST  上次", 18, rallyYel, 0);
+  p.text(X + (wL * 3) / 4, Y + 310, "LAST", 18, rallyYel, 0);
   p.text(X + (wL * 3) / 4, Y + 362, Num(v, 30, 2, "s").s, 52, white, 0);
 
   struct Split { const char *en; const char *cn; int id; int prec; const char *u; Color col; };
   Split sp[4] = {
-    {"60–100 km/h", "中段加速",     32, 2, "s", rallyBlu},
-    {"80–120 km/h", "高速超车",     33, 2, "s", rallyGrn},
-    {"100–0 BRAKE", "百公里制动",   34, 1, "m", rallyRed},
-    {"1/4 MILE",    "四分之一英里", 35, 2, "s", rallyYel},
+    {"60–100 km/h", "Acceleration",     32, 2, "s", rallyBlu},
+    {"80–120 km/h", "Overtaking",     33, 2, "s", rallyGrn},
+    {"100–0 BRAKE", "Braking distance",   34, 1, "m", rallyRed},
+    {"1/4 MILE",    "Quarter mile", 35, 2, "s", rallyYel},
   };
   for (int i = 0; i < 4; ++i) {
     int ry0 = Y + (i * H_IN) / 4, rh = ((i + 1) * H_IN) / 4 - (i * H_IN) / 4;
@@ -1322,7 +1313,6 @@ void drawP2(Canvas &p, const View &v) {
     p.text(xR + wR - 20, ry0 + rh / 2 + 2, has ? Num(v, sp[i].id, sp[i].prec, sp[i].u).s : "—",
            66, has ? white : mutedText, 1);
   }
-  drawCredit(p, 1218, 466);
 }
 
 void drawP3(Canvas &p, const View &v) {
@@ -1335,7 +1325,7 @@ void drawP3(Canvas &p, const View &v) {
   p.fillRect(xR, Y, 3, H_IN, heavyLine);
 
   p.text(X + 16, Y + 22, "STEERING", 18, rallyYel, -1);
-  p.text(X + wL - 16, Y + 22, "方向盘转角", 15, labelCol, 1);
+  p.text(X + wL - 16, Y + 22, "Steering angle", 15, labelCol, 1);
   double deg = clampedSteer(v);
   double cx = X + wL / 2.0, cy = Y + 166.0, r = 104.0;
   p.ringArc(cx, cy, r, 0, 359, 0x45505e, 4.5, 240);
@@ -1362,16 +1352,16 @@ void drawP3(Canvas &p, const View &v) {
   char stTxt[32];
   if (valid(v, 38)) {
     int d = (int)(fabs(deg) + 0.5);
-    if (d < 2) strcpy(stTxt, "0° 回正");
+    if (d < 2) strcpy(stTxt, "0° CENTER");
     else snprintf(stTxt, sizeof stTxt, "%s %d°", deg > 0 ? "L" : "R", d);
   } else strcpy(stTxt, "—");
   p.text(X + wL / 2, Y + 356, stTxt, 52, white, 0);
 
   struct TSpec { const char *en; const char *cn; int id; Color col; };
   TSpec ts[3] = {
-    {"EXTERNAL", "车外温度",   39, rallyBlu},
-    {"INTERIOR", "车内温度",   40, rallyYel},
-    {"A/C EVAP", "空调蒸发箱", 41, white},
+    {"EXTERNAL", "Outside",   39, rallyBlu},
+    {"INTERIOR", "Cabin",   40, rallyYel},
+    {"A/C EVAP", "Evaporator", 41, white},
   };
   for (int i = 0; i < 3; ++i) {
     int ty = Y + (i * H_IN) / 3, th = ((i + 1) * H_IN) / 3 - (i * H_IN) / 3;
@@ -1386,7 +1376,7 @@ void drawP3(Canvas &p, const View &v) {
   const int hE = 128, hB = 138;
   if (engOn) p.fillRect(xR + 3, Y + 3, wR - 6, hE - 3, rallyGrn);
   p.text(xR + 16, Y + 22, "ENGINE", 15, engOn ? 0x000000 : labelCol, -1);
-  const char *engStr = eng == 2 ? "RUN  运行中" : (eng == 1 ? "START  启动" : (eng == 0 ? "OFF  已熄火" : "—"));
+  const char *engStr = eng == 2 ? "RUNNING" : (eng == 1 ? "STARTING" : (eng == 0 ? "OFF" : "—"));
   p.text(xR + wR / 2, Y + 74, engStr, 32, engOn ? 0x000000 : (eng < 0 ? mutedText : rallyYel), 0);
   p.fillRect(xR, Y + hE, wR, 3, heavyLine);
 
@@ -1402,7 +1392,6 @@ void drawP3(Canvas &p, const View &v) {
   p.text(xR + wR / 4, yBC + 82, Num(v, 44, 1).s, 52, magenta, 0);
   p.text(xR + (wR * 3) / 4, yBC + 24, "BC SPD", 15, labelCol, 0);
   p.text(xR + (wR * 3) / 4, yBC + 82, Num(v, 45, 1).s, 52, rallyBlu, 0);
-  drawCredit(p, 1218, 466);
 }
 } // namespace wrc
 

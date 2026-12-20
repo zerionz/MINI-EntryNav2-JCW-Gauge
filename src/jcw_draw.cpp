@@ -564,7 +564,6 @@ void gaugeDynamic(Canvas &p, const View &v, int id, int peak, double r, int side
 }
 
 void watermark(Canvas &p) {
-  p.text(p.cx + 506, height - 20, "Built By TAO · Github.com/cerary", 12, 0x96a3b2, 0, 155);
 }
 
 // ---- Page 0: Home (7-Arc Symmetric Sport Monitor) -------------------------------------------------------------------
@@ -602,19 +601,19 @@ void buildHomeStatic(Canvas &p) {
   p.mark(496.0, 180.0, -13.0, 13.0, 0x6c7d90, 1.2, 175);
 
   // Static titles & units — all 6 midline columns share exact horizontal baselines (cy-36 / cy+2 / cy+38)
-  p.text(36, 24,          "油门",   15, greenText);
-  p.text(36, height - 52, "制动",   15, 0xff928e);
-  p.text(p.cx - 440, p.cy - 36, "转速",   15, labelCol);
+  p.text(36, 24,          "Throttle",   15, greenText);
+  p.text(36, height - 52, "Brake",   15, 0xff928e);
+  p.text(p.cx - 440, p.cy - 36, "RPM",   15, labelCol);
   p.text(p.cx - 440, p.cy + 38, "rpm",    12, unitCol);
-  p.text(p.cx - 327, p.cy - 36, "挡位",   15, labelCol);
+  p.text(p.cx - 327, p.cy - 36, "Gear",   15, labelCol);
 
-  p.text(p.cx + 327, p.cy - 36, "机油",   15, labelCol);
+  p.text(p.cx + 327, p.cy - 36, "Oil",   15, labelCol);
   p.text(p.cx + 327, p.cy + 38, "°C",     12, unitCol);
-  p.text(p.cx + 440, p.cy - 36, "冷却液", 15, labelCol);
+  p.text(p.cx + 440, p.cy - 36, "Coolant", 15, labelCol);
   p.text(p.cx + 440, p.cy + 38, "°C",     12, unitCol);
-  p.text(p.cx + 552, p.cy - 36, "扭矩",   15, labelCol);
+  p.text(p.cx + 552, p.cy - 36, "Torque",   15, labelCol);
   p.text(p.cx + 552, p.cy + 38, "N·m",    12, unitCol);
-  p.text(p.cx + 664, p.cy - 36, "功率",   15, labelCol);
+  p.text(p.cx + 664, p.cy - 36, "Power",   15, labelCol);
   p.text(p.cx + 664, p.cy + 38, "kW",     12, unitCol);
 
   // Central clean obsidian dial well + directional metallic bezel + full circular pure-white dot matrix
@@ -701,13 +700,13 @@ void drawHomeDynamic(Canvas &p, const View &v) {
   // Dynamic numeric readouts — Left side
   p.text(34, 52, Number(v, 2, 0, "%").s, 20, white);
   bool braking = valid(v, 3) && v.v[3] > 0.0;
-  p.text(36, height - 24, valid(v, 3) ? (braking ? "作用" : "释放") : "—", 20, braking ? 0xffa6a2 : white);
+  p.text(36, height - 24, valid(v, 3) ? (braking ? "ON" : "OFF") : "—", 20, braking ? 0xffa6a2 : white);
 
   // 29px RPM keeps 4 digits (e.g. 6500) generous & clean between R3 and R2
   p.text(p.cx - 440, p.cy + 2, Number(v, 46, 0).s, 29, white);
   p.text(p.cx - 327, p.cy + 2, names[gear], 35, gearTextCol);
   int hint = valid(v, 5) && v.v[5] == 1 ? 1 : valid(v, 5) && v.v[5] == 2 ? 2 : 0;
-  p.text(p.cx - 327, p.cy + 38, hint == 1 ? "↑ 升挡" : hint == 2 ? "↓ 降挡" : "—", 17, hint ? gold : unitCol);
+  p.text(p.cx - 327, p.cy + 38, hint == 1 ? "SHIFT UP" : hint == 2 ? "SHIFT DOWN" : "—", 17, hint ? gold : unitCol);
 
   // Dynamic numeric readouts — Right side
   p.text(p.cx + 327, p.cy + 2, Number(v, 1, 0).s, 35, white);
@@ -826,17 +825,17 @@ void bandDynamic(Canvas &p, const View &v, int id, int side, double r, double fu
 
 void buildTripStatic(Canvas &p) {
   buildSecondaryBaseStatic(p);
-  p.text(p.cx - 498, p.cy - 46, "剩余油量", 18, labelCol);
+  p.text(p.cx - 498, p.cy - 46, "Fuel", 18, labelCol);
   p.text(p.cx - 498, p.cy + 48, "L",       15, unitCol);
-  p.text(p.cx - 360, p.cy - 46, "预计续航", 18, labelCol);
+  p.text(p.cx - 360, p.cy - 46, "Range", 18, labelCol);
   p.text(p.cx - 360, p.cy + 48, "km",      15, unitCol);
-  p.text(p.cx + 360, p.cy - 46, "本次平均", 18, labelCol);
+  p.text(p.cx + 360, p.cy - 46, "Trip average", 18, labelCol);
   p.text(p.cx + 360, p.cy + 48, "L/100 km",15, unitCol);
-  p.text(p.cx + 506, p.cy - 46, "已耗燃油", 18, labelCol);
+  p.text(p.cx + 506, p.cy - 46, "Fuel used", 18, labelCol);
   p.text(p.cx + 506, p.cy + 48, "L",       15, unitCol);
   p.text(p.cx, p.cy - 120, "FUEL  /  TRIP", 16, mint);
-  p.text(p.cx, p.cy - 82,  "瞬时油耗", 23, white);
-  p.text(p.cx, p.cy + 82,  "近 5 分钟", 13, dimCol);
+  p.text(p.cx, p.cy - 82,  "Consumption", 23, white);
+  p.text(p.cx, p.cy + 82,  "Last 5 minutes", 13, dimCol);
   p.rect(p.cx - 75, p.cy + 131, 150, 1, 0x4c5a6a, 140);
 }
 
@@ -870,7 +869,7 @@ void drawTripDynamic(Canvas &p, const View &v) {
     int m = (int)v.v[27];
     snprintf(time, sizeof time, "%02d:%02d", m / 60, m % 60);
   }
-  snprintf(footer, sizeof footer, "本次里程 %s · 时长 %s", Number(v, 26, 1, " km").s, time);
+  snprintf(footer, sizeof footer, "Trip %s / Time %s", Number(v, 26, 1, " km").s, time);
   p.text(p.cx, height - 20, footer, 17, 0xdce4ee);
   if (valid(v, rate)) {
     double endA = 138.0 + 264.0 * sat(v.v[rate] / (idle ? 4.0 : 20.0));
@@ -885,13 +884,13 @@ void buildPerfStatic(Canvas &p) {
   p.text(p.cx - 498, p.cy + 48, "s  ·  km/h", 15, unitCol);
   p.text(p.cx - 360, p.cy - 46, "80–120",     18, labelCol);
   p.text(p.cx - 360, p.cy + 48, "s  ·  km/h", 15, unitCol);
-  p.text(p.cx + 360, p.cy - 46, "100–0 制动", 18, labelCol);
+  p.text(p.cx + 360, p.cy - 46, "100-0 BRAKE", 18, labelCol);
   p.text(p.cx + 360, p.cy + 48, "m",          15, unitCol);
-  p.text(p.cx + 506, p.cy - 46, "¼ 英里",     18, labelCol);
+  p.text(p.cx + 506, p.cy - 46, "1/4 mile",     18, labelCol);
   p.text(p.cx + 506, p.cy + 48, "s",          15, unitCol);
   p.text(p.cx, p.cy - 118, "JCW  /  PERFORMANCE", 15, 0xff756c);
   p.text(p.cx, p.cy - 66,  "0–100 km/h", 29, white);
-  p.text(p.cx, height - 19, "0–100 原厂参考 6.1 s   /   非本车成绩", 14, 0xd4dde7);
+  p.text(p.cx, height - 19, "0-100 reference: 6.1 s / not a measured result", 14, 0xd4dde7);
 }
 
 void drawPerfDynamic(Canvas &p, const View &v) {
@@ -908,12 +907,12 @@ void drawPerfDynamic(Canvas &p, const View &v) {
   int status = valid(v, 36) && v.v[36] >= 0 && v.v[36] < 5 ? (int)v.v[36] : 0;
   bool running = status == 2 && valid(v, 29);
   bool showLast = !running && status > 1 && valid(v, 30);
-  const char *state = running ? "计时中" : showLast ? "上次成绩" : status ? "待测" : "无数据";
+  const char *state = running ? "Timing" : showLast ? "Last result" : status ? "Ready" : "No data";
   p.text(p.cx, p.cy + 8, running ? Number(v, 29, 1).s : showLast ? Number(v, 30, 1).s : "—", 76, white);
   char line[80];
   snprintf(line, sizeof line, "%s  /  s", state);
   p.text(p.cx, p.cy + 62, line, 16, dimCol);
-  snprintf(line, sizeof line, "最佳  %s", Number(v, 31, 1, " s").s);
+  snprintf(line, sizeof line, "Best %s", Number(v, 31, 1, " s").s);
   p.text(p.cx, p.cy + 110, line, 23, valid(v, 31) ? 0xffd276 : dimCol);
   if (running && valid(v, 28)) {
     double endA = -90.0 + 360.0 * sat(v.v[28] / 100.0);
@@ -944,16 +943,16 @@ Color batCol(double b) {
 void buildVehicleStatic(Canvas &p) {
   buildSecondaryBaseStatic(p);
   p.mark(185.0, -90.0, -5.0, 5.0, white, 2.5);
-  p.text(p.cx - 498, p.cy - 46, "车外温度", 18, labelCol);
+  p.text(p.cx - 498, p.cy - 46, "Outside", 18, labelCol);
   p.text(p.cx - 498, p.cy + 48, "°C",      15, unitCol);
-  p.text(p.cx - 360, p.cy - 46, "车内温度", 18, labelCol);
+  p.text(p.cx - 360, p.cy - 46, "Cabin", 18, labelCol);
   p.text(p.cx - 360, p.cy + 48, "°C",      15, unitCol);
-  p.text(p.cx + 360, p.cy - 46, "蒸发箱",   18, labelCol);
+  p.text(p.cx + 360, p.cy - 46, "Evaporator",   18, labelCol);
   p.text(p.cx + 360, p.cy + 48, "°C",      15, unitCol);
-  p.text(p.cx + 506, p.cy - 46, "12V 电瓶", 18, labelCol);
+  p.text(p.cx + 506, p.cy - 46, "12V battery", 18, labelCol);
   p.text(p.cx + 506, p.cy + 48, "%",       15, unitCol);
   p.text(p.cx, p.cy - 98, "JCW  /  VEHICLE", 15, ice);
-  p.text(p.cx, p.cy - 66, "方向盘转角", 20, 0xe2e9f0);
+  p.text(p.cx, p.cy - 66, "Steering angle", 20, 0xe2e9f0);
 }
 
 void drawVehicleDynamic(Canvas &p, const View &v) {
@@ -993,29 +992,29 @@ void drawVehicleDynamic(Canvas &p, const View &v) {
   else strcpy(degBuf, "—");
   p.text(p.cx + (hasSteer ? 8 : 0), p.cy - 4, degBuf, 73, hasSteer ? white : dimCol);
 
-  const char *dirTxt = "EPS 待机";
+  const char *dirTxt = "EPS standby";
   Color dirCol = dimCol;
   if (hasSteer) {
-    if (fabs(steer) < 2.0) { dirTxt = "回正"; dirCol = 0x7ad6b0; }
-    else if (steer < 0)    { dirTxt = "← 左打"; dirCol = ice; }
-    else                   { dirTxt = "右打 →"; dirCol = ice; }
+    if (fabs(steer) < 2.0) { dirTxt = "CENTER"; dirCol = 0x7ad6b0; }
+    else if (steer < 0)    { dirTxt = "LEFT"; dirCol = ice; }
+    else                   { dirTxt = "RIGHT"; dirCol = ice; }
   }
   p.text(p.cx, p.cy + 48, dirTxt, 20, dirCol);
 
-  const char *engTxt = "发动机  —";
+  const char *engTxt = "Engine —";
   Color engCol = dimCol;
   if (valid(v, 43) && v.v[43] >= 0.0 && v.v[43] <= 20.0) {
     int st = (int)(v.v[43] + 0.5);
-    if (st == 2)      { engTxt = "发动机  运行中"; engCol = greenText; }
-    else if (st == 1) { engTxt = "发动机  启动中"; engCol = gold; }
-    else              { engTxt = "发动机  已熄火"; engCol = dimCol; }
+    if (st == 2)      { engTxt = "Engine RUNNING"; engCol = greenText; }
+    else if (st == 1) { engTxt = "Engine STARTING"; engCol = gold; }
+    else              { engTxt = "Engine OFF"; engCol = dimCol; }
   }
   p.text(p.cx, p.cy + 84, engTxt, 17, engCol);
 
   char fFuel[32] = "—", fSpd[32] = "—", footer[128];
   if (valid(v, 44)) snprintf(fFuel, sizeof fFuel, "%.1f L/100km", v.v[44]);
   if (valid(v, 45)) snprintf(fSpd,  sizeof fSpd,  "%.1f km/h", v.v[45]);
-  snprintf(footer, sizeof footer, "均耗 %s · 均速 %s", fFuel, fSpd);
+  snprintf(footer, sizeof footer, "Avg fuel %s / Avg speed %s", fFuel, fSpd);
   p.text(p.cx, height - 20, footer, 14, 0xdce4ee);
 }
 

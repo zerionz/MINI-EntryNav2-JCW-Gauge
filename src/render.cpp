@@ -318,7 +318,7 @@ void releaseRenderer() {
     releaseBuffersLocked();
 }
 int screenForTitle(const char* t) {
-    const char* const names[][7]={{"JCW","JCW Gauge","运动仪表","JCW HOME","JCW SPORT MONITOR","GAUGE APP","Home"},
+    const char* const names[][7]={{"JCW","JCW Gauge","运动仪表","JCW HOME","Sport Monitor","GAUGE APP","Home"},
         {"油耗与行程","JCW TRIP","Fuel and trip","Fuel & Trip","Trip","Spalanie i trasa",0},
         {"性能计时","JCW PERFORMANCE","Performance","Pomiary",0,0,0},
         {"车辆状态","JCW VEHICLE","Vehicle Status","Vehicle",0,0,0}};

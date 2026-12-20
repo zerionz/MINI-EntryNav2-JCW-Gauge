@@ -41,7 +41,7 @@ def audit(path):
         targets = {actions.get(b.get('action')) for b in states['10'].findall('./optionComponents/button')}
         require({'10','15','16','17','18'} <= targets, 'OPTION menu does not expose all four pages + theme menu by native actions')
         opt_tail = [(c.tag, c.get('id'), c.get('model')) for c in states['10'].findall('./optionComponents/*')[4:]]
-        require(opt_tail == [('separator','605',None), ('button','614','85'), ('separator','606',None), ('label','607','47')], f'unexpected OPTION footer: {opt_tail}')
+        require(opt_tail == [('separator','605',None), ('button','614','85')], f'unexpected OPTION footer: {opt_tail}')
         theme_actions = [b.get('action') for b in states['18'].findall('./components/button')]
         require(theme_actions == ['30','31','32','33'], f'unexpected theme selector buttons: {theme_actions}')
         all_ids = [el.get('id') for el in xml.iter() if el.tag != 'property' and el.get('id') is not None]
@@ -54,7 +54,7 @@ def audit(path):
         flags = struct.unpack_from('<I', so, 36)[0]
         require(flags & 0x400 and not flags & 0x200, 'not ARM hard-float ABI')
         require(b'pluginAppInfo\0' in so, 'pluginAppInfo missing')
-    print('PASS: archive paths; 4 native pages + OPTION menu credit; entry 8 -> 10; four XML render sinks; ELF32 ARM hard-float.')
+    print('PASS: archive paths; 4 native pages + clean OPTION menu; entry 8 -> 10; four XML render sinks; ELF32 ARM hard-float.')
     print('sha256', hashlib.sha256(path.read_bytes()).hexdigest(), path)
 
 
