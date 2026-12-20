@@ -126,7 +126,7 @@ def verify(path,work,expected):
 def main():
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('command',choices=['build','verify'])
     parser.add_argument('--runtime',type=Path,required=True); parser.add_argument('--package',type=Path,default=ROOT/'dist/EntryNav2/JCW-1280x480/GaugeApp.tar')
-    parser.add_argument('--logo',type=Path,help='private, unmodified 650x650 official Z JCW source PNG')
+    parser.add_argument('--logo',type=Path,default=ROOT/'res/z-jcw-logo-source.png',help='Z JCW source PNG (defaults to the committed logo)')
     a=parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp); stage(a.runtime,work); expected=resources(work,a.logo)
