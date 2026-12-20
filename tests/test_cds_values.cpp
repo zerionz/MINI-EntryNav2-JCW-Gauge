@@ -220,7 +220,9 @@ static void testUnitsAndSettings() {
     for (int k = 0; k < 3; ++k) cycleSetting(st, kSetColor);
     CHECK(st.color == 3);
     cycleSetting(st, kSetColor);
-    CHECK(st.color == 0 && kColorCount == 4);
+    CHECK(st.color == 4 && kColorCount == 5);
+    cycleSetting(st, kSetColor);
+    CHECK(st.color == 0);
 
     st.temp = kFahrenheit; st.power = kKw; st.torque = kLbFt; st.fuel = kGallon; st.color = 2; st.screen = 3;
     char buf[128];

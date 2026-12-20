@@ -212,6 +212,7 @@ bool appOnInit(bmw::PluginApp* self) {
     addAction(self, 31, &selectTheme<1>);
     addAction(self, 32, &selectTheme<2>);
     addAction(self, 33, &selectTheme<3>);
+    addAction(self, 34, &selectTheme<4>);
     bool ok = self->onInit();
     storageStartRun(); resetMaxima(); loadSettings(); loadKept();
     { MutexLock lock(g_dataMutex); g_state.startRun(monoMs()); }

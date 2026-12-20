@@ -12,6 +12,7 @@
       <raAction id="31" />
       <raAction id="32" />
       <raAction id="33" />
+      <raAction id="34" />
       <hmiAction id="8" target="10" />
       <hmiAction id="11" target="15" />
       <hmiAction id="13" target="16" />
@@ -28,6 +29,9 @@
         <synonyms />
       </textIdModel>
       <textIdModel id="89" textId="273">
+        <synonyms />
+      </textIdModel>
+      <textIdModel id="91" textId="274">
         <synonyms />
       </textIdModel>
       <textIdModel id="3" textId="1">
@@ -132,6 +136,7 @@
           <button action="31" id="621" model="87" text="BMW M4 GT4" />
           <button action="32" id="622" model="88" text="F1 PCU-8D" />
           <button action="33" id="623" model="89" text="WRC Rally1" />
+          <button action="34" id="624" model="91" text="Z JCW" />
         </components>
       </hmiState>
     </hmiStates>

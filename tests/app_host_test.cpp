@@ -164,9 +164,9 @@ int main(int argc, char** argv) {
     if (entry.stub) entry.stub(entry.object, parcel);
     CHECK(!g_fake.events.empty() && g_fake.events.back() == 92);
 
-    // Theme switching via strict 1:1 raAction 31/32/33/30 updates canvas immediately and persists settings.txt
+    // Theme switching via strict 1:1 raAction 30..34 updates canvas immediately and persists settings.txt
     std::string f1Trip;
-    for (unsigned act = 31; act <= 33; ++act) {
+    for (unsigned act = 31; act <= 34; ++act) {
         bmw::ActionDelegate td = g_fake.actions[act];
         CHECK(td.stub != NULL);
         if (td.stub) td.stub(td.object, parcel);

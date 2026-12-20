@@ -1395,6 +1395,119 @@ void drawP3(Canvas &p, const View &v) {
 }
 } // namespace wrc
 
+// Z JCW: dense, road-focused layout. Every number comes from an existing CDS
+// subscription; absent signals stay blank rather than being estimated.
+namespace z_jcw {
+const Color bg = 0x080a0d, panel = 0x10151b, edge = 0x34404b;
+const Color white = 0xf5f7f8, muted = 0xa9b7c1, red = 0xd91e39, cyan = 0x38d4dc;
+
+void logo(Canvas &p) {
+  // The logo is drawn at display size using the supplied flag silhouette.
+  // A licensed original vector should replace the text outline before release.
+  p.fillRect(56, 20, 55, 10, white);
+  p.fillRect(67, 37, 44, 10, white);
+  p.thickLine(105, 25, 120, 14, white, 10);
+  p.thickLine(110, 42, 125, 31, white, 10);
+  p.text(136, 17, "JOHN", 18, white, -1);
+  p.text(136, 36, "COOPER", 18, white, -1);
+  p.text(136, 55, "WORKS", 18, red, -1);
+}
+
+void shell(Canvas &p, const View &v, const char *page) {
+  p.fillRect(46, 4, 1188, 472, bg);
+  p.rectOutline(46, 4, 1188, 472, 0x242b32);
+  logo(p);
+  p.text(1218, 34, page, 18, muted, 1);
+  const double rpm = valid(v, 46) ? v.v[46] : 0.0;
+  for (int i = 0; i < 22; ++i) {
+    Color c = i >= 18 ? red : (i >= 14 ? 0xd79a34 : white);
+    if (rpm < (i + 1) * (7000.0 / 22)) c = 0x303942;
+    p.fillRect(315 + i * 34, 24, 29, 11, c);
+  }
+  p.text(315, 46, "0", 13, muted, -1);
+  p.text(1060, 46, "7000 RPM", 13, muted, 1);
+  p.fillRect(56, 68, 1168, 1, edge);
+}
+
+void tile(Canvas &p, int x, int y, int w, const char *label, const char *value, const char *unit,
+          Color accent = red) {
+  p.fillRect(x, y, w, 76, panel);
+  p.rectOutline(x, y, w, 76, edge);
+  p.fillRect(x, y, 4, 76, accent);
+  p.text(x + 15, y + 20, label, 15, muted, -1);
+  p.text(x + 15, y + 57, value, 38, white, -1);
+  p.text(x + w - 12, y + 58, unit, 15, muted, 1);
+}
+
+void drawHome(Canvas &p, const View &v) {
+  shell(p, v, "Z JCW");
+  char fuel[40], g[40];
+  if (valid(v, 20)) snprintf(fuel, sizeof fuel, "%.0f", v.v[20]); else strcpy(fuel, "--");
+  if (valid(v, 8) && valid(v, 9))
+    snprintf(g, sizeof g, "%.2f", sqrt(v.v[8]*v.v[8] + v.v[9]*v.v[9]));
+  else strcpy(g, "--");
+  tile(p, 58, 84, 290, "THROTTLE", Num(v, 2, 0).s, "%");
+  tile(p, 58, 168, 290, "TORQUE", Num(v, 6, 0).s, "Nm");
+  tile(p, 58, 252, 290, "POWER", Num(v, 7, 0).s, "kW");
+  tile(p, 58, 336, 290, "G-FORCE", g, "g", cyan);
+  tile(p, 932, 84, 290, "ENGINE OIL", Num(v, 1, 0).s, "C", cyan);
+  tile(p, 932, 168, 290, "COOLANT", Num(v, 0, 0).s, "C", cyan);
+  tile(p, 932, 252, 290, "FUEL LEVEL", fuel, "L");
+  tile(p, 932, 336, 290, "BATTERY SOC", Num(v, 42, 0).s, "%", cyan);
+
+  const double cx = 640, cy = 247, radius = 162;
+  p.ringArc(cx, cy, radius, 145, 395, 0x64717d, 2);
+  if (valid(v, 28)) p.ringArc(cx, cy, radius, 145, 145 + 250 * sat(v.v[28] / 260.0), red, 7);
+  for (int i = 0; i <= 13; ++i) {
+    double a = (145.0 + i * 250.0 / 13.0) * 3.141592653589793 / 180.0;
+    p.thickLine(cx + 145*cos(a), cy + 145*sin(a), cx + 155*cos(a), cy + 155*sin(a), white, 2);
+  }
+  p.text(cx, 163, "SPEED", 18, muted);
+  p.text(cx, 247, Num(v, 28, 0).s, 104, white);
+  p.text(cx, 315, "km/h", 24, muted);
+  const char *gears[] = {"--", "N", "R", "P", "D", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"};
+  int gear = valid(v, 4) && v.v[4] >= 1 && v.v[4] <= 12 ? (int)v.v[4] : 0;
+  p.text(cx, 372, gears[gear], 44, white);
+  p.fillRect(58, 428, 1164, 40, panel);
+  p.rectOutline(58, 428, 1164, 40, edge);
+  p.text(84, 449, "RPM", 15, muted, -1);
+  p.text(146, 450, Num(v, 46, 0).s, 24, white, -1);
+  p.text(360, 449, "RANGE", 15, muted, -1);
+  p.text(448, 450, Num(v, 21, 0).s, 24, white, -1);
+  p.text(620, 449, "BRAKE", 15, muted, -1);
+  p.text(705, 449, valid(v, 3) ? (v.v[3] > 0 ? "ON" : "OFF") : "--", 24, white, -1);
+  p.text(850, 449, "STEER", 15, muted, -1);
+  p.text(932, 450, Num(v, 38, 0).s, 24, white, -1);
+}
+
+void drawOther(Canvas &p, const View &v, int page) {
+  const char *names[] = {"", "FUEL & TRIP", "PERFORMANCE", "VEHICLE STATUS"};
+  shell(p, v, names[page]);
+  if (page == 1) {
+    tile(p, 58, 93, 360, "FUEL LEVEL", Num(v, 20, 1).s, "L");
+    tile(p, 460, 93, 360, "RANGE", Num(v, 21, 0).s, "km");
+    tile(p, 862, 93, 360, "SPEED", Num(v, 28, 0).s, "km/h");
+    tile(p, 58, 200, 360, "TRIP DISTANCE", Num(v, 26, 1).s, "km");
+    tile(p, 460, 200, 360, "TRIP FUEL", Num(v, 23, 1).s, "L");
+    tile(p, 862, 200, 360, "TRIP AVERAGE", Num(v, 22, 1).s, "L/100");
+  } else if (page == 2) {
+    tile(p, 58, 93, 360, "0-100", Num(v, 30, 2).s, "s");
+    tile(p, 460, 93, 360, "BEST 0-100", Num(v, 31, 2).s, "s");
+    tile(p, 862, 93, 360, "60-100", Num(v, 32, 2).s, "s");
+    tile(p, 58, 200, 360, "80-120", Num(v, 33, 2).s, "s");
+    tile(p, 460, 200, 360, "100-0", Num(v, 34, 1).s, "m");
+    tile(p, 862, 200, 360, "SPEED", Num(v, 28, 0).s, "km/h");
+  } else {
+    tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "C");
+    tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "C");
+    tile(p, 862, 93, 360, "EVAPORATOR", Num(v, 41, 0).s, "C");
+    tile(p, 58, 200, 360, "BATTERY SOC", Num(v, 42, 0).s, "%");
+    tile(p, 460, 200, 360, "BC FUEL", Num(v, 44, 1).s, "L/100");
+    tile(p, 862, 200, 360, "BC SPEED", Num(v, 45, 0).s, "km/h");
+  }
+}
+} // namespace z_jcw
+
 #include "../res/jcw-native/race_atlas.inc"
 
 const Glyph *findGlyph(unsigned code, int n) {
@@ -1436,11 +1549,14 @@ void drawTheme(int theme, int screen, const View &v, unsigned char *rgb) {
     else if (page == 1) f1::drawP1(p, v);
     else if (page == 2) f1::drawP2(p, v);
     else f1::drawP3(p, v);
-  } else {
+  } else if (theme == kThemeWrc) {
     if (page == 0) wrc::drawP0(p, v);
     else if (page == 1) wrc::drawP1(p, v);
     else if (page == 2) wrc::drawP2(p, v);
     else wrc::drawP3(p, v);
+  } else {
+    if (page == 0) z_jcw::drawHome(p, v);
+    else z_jcw::drawOther(p, v, page);
   }
 }
 } // namespace jcw

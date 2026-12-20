@@ -14,7 +14,7 @@ from gaugegen.texts import LANGS, TEXTS, ui_lang_of_text_db
 # (state, dashboard model, native action, title model, title text ID, focus event)
 PAGES = [(10, 99, 8, 80, 260, 90), (15, 1099, 11, 82, 262, 92), (16, 2099, 13, 83, 263, 93), (17, 3099, 14, 84, 264, 94)]
 # Theme selector submenu: state 18, hmiAction 19 (unique global RHMI ID, never collides with state 15), strict 1:1 raAction 30..33
-THEMES = [(30, 86, 270), (31, 87, 271), (32, 88, 272), (33, 89, 273)]
+THEMES = [(30, 86, 270), (31, 87, 271), (32, 88, 272), (33, 89, 273), (34, 91, 274)]
 
 def node(parent, tag, **attrs):
     return ET.SubElement(parent, tag, {k:str(v) for k,v in attrs.items()})
@@ -31,6 +31,7 @@ def strings(lang):
         271: 'BMW M4 GT4',
         272: 'F1 PCU-8D',
         273: 'WRC Rally1',
+        274: 'Z JCW',
     }
 
 def xml():
