@@ -60,7 +60,7 @@ TEXTS = {
         "settings": {
             "color": [
                 "Kolor wskaznikow: niebieski", "Kolor wskaznikow: czerwony", "Kolor wskaznikow: pomaranczowy BMW",
-                "Kolor wskaznikow: zielony",
+                "Kolor wskaznikow: zielony", "Motyw: Z JCW",
             ],
             "temp": ["Temperatura: stopnie Celsjusza", "Temperatura: stopnie Fahrenheita"],
             "power": ["Moc: KM", "Moc: kW", "Moc: hp"],
@@ -102,7 +102,7 @@ TEXTS = {
         "power_unit": "PS",
         # text DB, ASCII: one text per value, in the order of the C++ settings
         "settings": {
-            "color": ["Gauge colour: blue", "Gauge colour: red", "Gauge colour: BMW orange", "Gauge colour: green"],
+            "color": ["Gauge colour: blue", "Gauge colour: red", "Gauge colour: BMW orange", "Gauge colour: green", "Theme: Z JCW"],
             "temp": ["Temperature: Celsius", "Temperature: Fahrenheit"],
             "power": ["Power: PS", "Power: kW", "Power: hp"],
             "torque": ["Torque: Nm", "Torque: lb-ft"],

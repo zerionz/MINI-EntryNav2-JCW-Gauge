@@ -38,7 +38,7 @@ enum {
     kUnitC = 0, kUnitF, kUnitKm, kUnitKw, kUnitHp, kUnitNm, kUnitLbFt, kUnitL, kUnitGal, kUnitPs,
     kImgBackgroundEn = 56013,                 // the background with English texts (kImgBackground: Polish)
     kImgFuelUnit = 56496,                     // + 0 "l", + 1 "gal": left aligned, right after the fuel digits
-    kColorCount = 4,                      // frame packs GaugeApp_frames_c0.bin .. (blue, red, BMW orange, green)
+    kColorCount = 5,                      // four original themes and Z JCW
     kTextSettings = 200,                   // + 10 * setting + value
     kSettingsAction = 31, kSettingsTextModel = 41,   // + setting (raAction / textIdModel of its button)
     kScaleCoolantLo = 50, kScaleCoolantHi = 130, kScaleOilLo = 50, kScaleOilHi = 150,   // printed on the background

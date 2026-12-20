@@ -32,10 +32,10 @@ class Resources(unittest.TestCase):
             self.assertEqual([b.get('action') for b in states['10'].findall('./optionComponents/button')], ['8','11','13','14','19'])
             self.assertEqual([(c.tag,c.get('id'),c.get('model')) for c in states['10'].findall('./optionComponents/*')[4:]],
                 [('separator','605',None),('button','614','85')])
-            # Theme selector state 18: 4 strict 1:1 raAction buttons (30..33) without a credit footer
+            # Theme selector state 18: 1:1 raAction buttons without a credit footer
             theme_btns = states['18'].findall('./components/button')
             self.assertEqual([(b.get('action'), b.get('text')) for b in theme_btns],
-                [('30','JCW Ring'),('31','BMW M4 GT4'),('32','F1 PCU-8D'),('33','WRC Rally1')])
+                [('30','JCW Ring'),('31','BMW M4 GT4'),('32','F1 PCU-8D'),('33','WRC Rally1'),('34','Z JCW')])
             self.assertFalse(xml.findall('.//label'))
             self.assertIsNone(xml.find('.//textIdModel[@textId="251"]'))
             with zipfile.ZipFile(io.BytesIO(first['GaugeApp_ALL_Texts.zip'])) as z:

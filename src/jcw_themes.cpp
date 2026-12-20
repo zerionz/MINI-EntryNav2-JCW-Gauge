@@ -8,7 +8,17 @@
 #include "jcw_draw.hpp"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
+
+#ifndef GAUGE_PLUGIN_DIR
+#ifdef GAUGE_ENTRYNAV2
+#define GAUGE_PLUGIN_DIR "/opt/hmi/data/ro/Plugins/GaugeApp"
+#else
+#define GAUGE_PLUGIN_DIR "/opt/hmi/ID5/data/ro/Plugins/GaugeApp"
+#endif
+#endif
 
 namespace jcw {
 namespace {
@@ -1395,6 +1405,280 @@ void drawP3(Canvas &p, const View &v) {
 }
 } // namespace wrc
 
+// Z JCW: dense, road-focused layout. Every number comes from an existing CDS
+// subscription; absent signals stay blank rather than being estimated.
+namespace z_jcw {
+const Color bg = 0x080a0d, panel = 0x10151b, edge = 0x34404b;
+const Color white = 0xf5f7f8, muted = 0xa9b7c1, red = 0xd91e39, cyan = 0x38d4dc;
+
+unsigned be32(const Byte *p) {
+  return ((unsigned)p[0] << 24) | ((unsigned)p[1] << 16) | ((unsigned)p[2] << 8) | p[3];
+}
+
+// Decode the unmodified, locally supplied 650x650 RGBA PNG. The allowlisted
+// size/format and bounded allocations keep this asset path independent of HMI
+// framework codecs. The photo is kept out of the public source repository.
+const Byte *officialPixels() {
+  static Byte *pixels = 0;
+  static bool attempted = false;
+  if (attempted) return pixels;
+  attempted = true;
+  FILE *f = fopen(GAUGE_PLUGIN_DIR "/z-jcw-logo-source.png", "rb");
+  if (!f) return 0;
+  if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return 0; }
+  long fileSize = ftell(f);
+  if (fileSize < 100 || fileSize > 1024 * 1024 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return 0; }
+  Byte *file = (Byte*)malloc((size_t)fileSize), *packed = (Byte*)malloc((size_t)fileSize);
+  if (!file || !packed || fread(file, 1, (size_t)fileSize, f) != (size_t)fileSize) {
+    fclose(f); free(file); free(packed); return 0;
+  }
+  fclose(f);
+  const Byte sig[8] = {137,80,78,71,13,10,26,10};
+  bool good = memcmp(file, sig, 8) == 0, ihdr = false;
+  size_t off = 8, count = 0;
+  while (good && off + 12 <= (size_t)fileSize) {
+    unsigned n = be32(file + off);
+    if (n > (size_t)fileSize - off - 12) { good = false; break; }
+    const Byte *type = file + off + 4, *data = file + off + 8;
+    if (!memcmp(type, "IHDR", 4)) {
+      ihdr = n == 13 && be32(data) == 650 && be32(data + 4) == 650 &&
+             data[8] == 8 && data[9] == 6 && data[10] == 0 && data[11] == 0 && data[12] == 0;
+    } else if (!memcmp(type, "IDAT", 4)) {
+      if (n > (size_t)fileSize - count) { good = false; break; }
+      memcpy(packed + count, data, n); count += n;
+    }
+    off += 12 + n;
+    if (!memcmp(type, "IEND", 4)) break;
+  }
+  free(file);
+  if (!good || !ihdr || !count) { free(packed); return 0; }
+  const size_t stride = 650u * 4u, rawSize = 650u * (stride + 1u);
+  Byte *raw = (Byte*)malloc(rawSize);
+  pixels = (Byte*)malloc(650u * stride);
+  uLongf unzipped = (uLongf)rawSize;
+  if (!raw || !pixels || uncompress(raw, &unzipped, packed, (uLong)count) != Z_OK || unzipped != rawSize) {
+    free(packed); free(raw); free(pixels); pixels = 0; return 0;
+  }
+  free(packed);
+  for (int y = 0; y < 650; ++y) {
+    int filter = raw[y * (stride + 1u)];
+    if (filter < 0 || filter > 4) { free(raw); free(pixels); pixels = 0; return 0; }
+    Byte *dst = pixels + y * stride;
+    const Byte *src = raw + y * (stride + 1u) + 1u;
+    const Byte *prev = y ? dst - stride : 0;
+    for (size_t x = 0; x < stride; ++x) {
+      int a = x >= 4 ? dst[x - 4] : 0, b = prev ? prev[x] : 0;
+      int c = prev && x >= 4 ? prev[x - 4] : 0, predict = 0;
+      if (filter == 1) predict = a;
+      else if (filter == 2) predict = b;
+      else if (filter == 3) predict = (a + b) / 2;
+      else if (filter == 4) {
+        int p = a + b - c, da = abs(p - a), db = abs(p - b), dc = abs(p - c);
+        predict = da <= db && da <= dc ? a : (db <= dc ? b : c);
+      }
+      dst[x] = (Byte)(src[x] + predict);
+    }
+  }
+  free(raw);
+  return pixels;
+}
+
+void logo(Canvas &p) {
+  const Byte *source = officialPixels();
+  if (source) {
+    // Sample only the actual mark from the source image; no generated or
+    // retyped glyphs. The dark round photo background is transparent here.
+    for (int y = 0; y < 54; ++y) for (int x = 0; x < 210; ++x) {
+      int sx = 100 + x * 440 / 210, sy = 282 + y * 116 / 54;
+      const Byte *q = source + 4 * (sy * 650 + sx);
+      bool whiteInk = q[0] > 75 && q[1] > 75 && q[2] > 75;
+      bool redInk = q[0] > 60 && q[0] > q[1] * 1.35 && q[0] > q[2] * 1.25;
+      if (whiteInk || redInk) p.pix(54 + x, 8 + y, ((Color)q[0] << 16) | ((Color)q[1] << 8) | q[2], q[3]);
+    }
+    return;
+  }
+  // Source-free fallback for host builds and public source checkouts.
+  p.fillRect(56, 20, 55, 10, white);
+  p.fillRect(67, 37, 44, 10, white);
+  p.thickLine(105, 25, 120, 14, white, 10);
+  p.thickLine(110, 42, 125, 31, white, 10);
+  p.text(136, 17, "JOHN", 18, white, -1);
+  p.text(136, 36, "COOPER", 18, white, -1);
+  p.text(136, 55, "WORKS", 18, red, -1);
+}
+
+void shell(Canvas &p, const View &v, const char *page) {
+  p.fillRect(46, 4, 1188, 472, bg);
+  p.rectOutline(46, 4, 1188, 472, 0x242b32);
+  logo(p);
+  const double rpm = valid(v, 46) ? v.v[46] : 0.0;
+  if (valid(v, 46)) {
+    char rpmText[40]; snprintf(rpmText, sizeof rpmText, "%.0f rpm", v.v[46]);
+    p.text(1214, 34, rpmText, 24, white, 1);
+  } else p.text(1214, 34, page, 18, muted, 1);
+  for (int i = 0; i <= 7; ++i) {
+    char scale[8]; snprintf(scale, sizeof scale, "%d", i * 1000);
+    p.text(315 + i * 106, 13, scale, 13, white);
+  }
+  for (int i = 0; i < 22; ++i) {
+    Color c = i >= 18 ? red : (i >= 14 ? 0xd79a34 : white);
+    if (rpm < (i + 1) * (7000.0 / 22)) c = 0x303942;
+    p.fillRect(315 + i * 34, 24, 29, 11, c);
+  }
+  p.fillRect(56, 68, 1168, 1, edge);
+}
+
+void tile(Canvas &p, int x, int y, int w, const char *label, const char *value, const char *unit,
+          Color accent = red) {
+  p.fillRect(x, y, w, 76, panel);
+  p.rectOutline(x, y, w, 76, edge);
+  p.fillRect(x, y, 4, 76, accent);
+  p.text(x + 15, y + 20, label, 15, muted, -1);
+  p.text(x + 15, y + 57, value, 38, white, -1);
+  p.text(x + w - 12, y + 58, unit, 15, muted, 1);
+}
+
+void homeIcon(Canvas &p, int x, int y, int kind) {
+  const Color c = white;
+  if (kind == 0) { // turbo
+    p.ringArc(x, y, 15, 0, 345, c, 3);
+    p.dot(x, y, 3, c);
+    p.thickLine(x + 12, y - 8, x + 23, y - 8, c, 3);
+    p.thickLine(x + 23, y - 8, x + 23, y + 4, c, 3);
+  } else if (kind == 1) { // pedal
+    p.thickLine(x - 12, y + 15, x + 8, y - 15, c, 5);
+    p.thickLine(x - 14, y + 17, x + 3, y + 17, c, 3);
+  } else if (kind == 2) { // gear
+    p.ringArc(x, y, 15, 0, 360, c, 3);
+    p.ringArc(x, y, 7, 0, 360, c, 2);
+    for (int i = 0; i < 8; ++i) {
+      double a = i * 3.141592653589793 / 4.0;
+      p.thickLine(x + 16*cos(a), y + 16*sin(a), x + 21*cos(a), y + 21*sin(a), c, 4);
+    }
+  } else if (kind == 3) { // power
+    p.thickLine(x + 3, y - 18, x - 8, y + 1, c, 7);
+    p.thickLine(x - 8, y + 1, x + 5, y + 1, c, 6);
+    p.thickLine(x + 5, y + 1, x - 4, y + 19, c, 7);
+  } else if (kind == 4) { // oil
+    p.thickLine(x - 18, y + 7, x + 13, y + 7, c, 3);
+    p.thickLine(x - 12, y - 4, x + 6, y + 7, c, 3);
+    p.thickLine(x - 12, y - 4, x - 18, y + 7, c, 3);
+    p.dot(x + 20, y + 12, 4, c);
+  } else if (kind == 5) { // coolant
+    p.thickLine(x, y - 19, x, y + 8, c, 4);
+    p.dot(x, y + 12, 7, c);
+    p.thickLine(x - 18, y + 20, x - 9, y + 17, c, 2);
+    p.thickLine(x + 9, y + 17, x + 18, y + 20, c, 2);
+  } else if (kind == 6) { // intake
+    p.rectOutline(x - 18, y - 15, 36, 30, c, 2);
+    for (int i = -10; i <= 10; i += 7) p.thickLine(x + i, y - 11, x + i, y + 11, c, 2);
+  } else { // oil pressure
+    p.ringArc(x, y + 4, 18, 195, 345, c, 3);
+    p.thickLine(x, y + 4, x + 9, y - 5, c, 3);
+    p.dot(x, y + 4, 3, c);
+  }
+}
+
+void homeTile(Canvas &p, int x, int y, const char *label, const char *value, const char *unit, int icon) {
+  p.fillRect(x, y, 290, 76, 0x0b0d11);
+  p.rectOutline(x, y, 290, 76, 0x78818a);
+  p.fillRect(x, y, 5, 76, red);
+  p.fillRect(x + 75, y + 12, 1, 52, edge);
+  homeIcon(p, x + 38, y + 38, icon);
+  p.text(x + 91, y + 23, label, 15, white, -1);
+  p.text(x + 91, y + 57, value, 38, white, -1);
+  p.text(x + 278, y + 57, unit, 15, muted, 1);
+}
+
+void drawHome(Canvas &p, const View &v) {
+  shell(p, v, "Z JCW");
+  char fuel[40], g[40];
+  if (valid(v, 20)) snprintf(fuel, sizeof fuel, "%.0f", v.v[20]); else strcpy(fuel, "--");
+  if (valid(v, 8) && valid(v, 9))
+    snprintf(g, sizeof g, "%.2f", sqrt(v.v[8]*v.v[8] + v.v[9]*v.v[9]));
+  else strcpy(g, "--");
+  homeTile(p, 58, 84, "BOOST", "--", "psi", 0);
+  homeTile(p, 58, 168, "THROTTLE", Num(v, 2, 0).s, "%", 1);
+  homeTile(p, 58, 252, "TORQUE", Num(v, 6, 0).s, "Nm", 2);
+  homeTile(p, 58, 336, "POWER", Num(v, 7, 0).s, "kW", 3);
+  homeTile(p, 932, 84, "OIL TEMP", Num(v, 1, 0).s, "°C", 4);
+  homeTile(p, 932, 168, "COOLANT", Num(v, 0, 0).s, "°C", 5);
+  homeTile(p, 932, 252, "INTAKE", "--", "°C", 6);
+  homeTile(p, 932, 336, "OIL PRESS", "--", "bar", 7);
+
+  const double cx = 640, cy = 246, radius = 183;
+  p.ringArc(cx, cy, radius, 145, 395, 0xbcc5cd, 2);
+  if (valid(v, 28)) p.ringArc(cx, cy, radius, 145, 145 + 250 * sat(v.v[28] / 260.0), red, 5);
+  for (int i = 0; i <= 52; ++i) {
+    double a = (145.0 + i * 250.0 / 52.0) * 3.141592653589793 / 180.0;
+    double inner = i % 4 == 0 ? 163.0 : 170.0;
+    p.thickLine(cx + inner*cos(a), cy + inner*sin(a), cx + 176*cos(a), cy + 176*sin(a), white, i % 4 == 0 ? 2.0 : 1.0);
+  }
+  for (int i = 0; i <= 13; ++i) {
+    double a = (145.0 + i * 250.0 / 13.0) * 3.141592653589793 / 180.0;
+    char n[8]; snprintf(n, sizeof n, "%d", i * 20);
+    p.text(cx + 145*cos(a), cy + 145*sin(a), n, 15, white);
+  }
+  p.ringArc(cx, cy, 231, 146, 185, cyan, 5);
+  p.ringArc(cx, cy, 231, 185, 215, red, 5);
+  p.ringArc(cx, cy, 231, 325, 360, red, 5);
+  p.ringArc(cx, cy, 231, 360, 394, cyan, 5);
+  p.text(402, 150, "POWER", 15, white);
+  p.text(402, 348, "BOOST", 15, white);
+  p.text(878, 150, "TORQUE", 15, white);
+  p.text(878, 348, "TEMP", 15, white);
+  p.text(cx, 244, Num(v, 28, 0).s, 104, white);
+  p.text(cx, 292, "km/h", 24, muted);
+  p.thickLine(cx + 138 * cos(145.0 * 3.141592653589793 / 180.0),
+              cy + 138 * sin(145.0 * 3.141592653589793 / 180.0),
+              cx + 180 * cos(145.0 * 3.141592653589793 / 180.0),
+              cy + 180 * sin(145.0 * 3.141592653589793 / 180.0), red, 3);
+  const char *gears[] = {"--", "N", "R", "P", "D", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"};
+  int gear = valid(v, 4) && v.v[4] >= 1 && v.v[4] <= 12 ? (int)v.v[4] : 0;
+  p.text(cx, 359, gears[gear], 44, white);
+  p.fillRect(58, 428, 1164, 40, panel);
+  p.rectOutline(58, 428, 1164, 40, edge);
+  p.text(80, 449, "BATTERY SOC", 15, muted, -1);
+  p.text(245, 450, Num(v, 42, 0).s, 24, white, -1);
+  p.text(395, 449, "G-FORCE", 15, muted, -1);
+  p.text(525, 450, g, 24, white, -1);
+  p.text(690, 449, "FUEL", 15, muted, -1);
+  p.text(770, 450, fuel, 24, white, -1);
+  p.text(900, 449, "DRIVE", 15, muted, -1);
+  p.text(1040, 450, "--", 24, white, -1);
+  p.text(305, 450, "%", 15, muted, -1);
+  p.text(590, 450, "g", 15, muted, -1);
+  p.text(820, 450, "L", 15, muted, -1);
+}
+
+void drawOther(Canvas &p, const View &v, int page) {
+  const char *names[] = {"", "FUEL & TRIP", "PERFORMANCE", "VEHICLE STATUS"};
+  shell(p, v, names[page]);
+  if (page == 1) {
+    tile(p, 58, 93, 360, "FUEL LEVEL", Num(v, 20, 1).s, "L");
+    tile(p, 460, 93, 360, "RANGE", Num(v, 21, 0).s, "km");
+    tile(p, 862, 93, 360, "SPEED", Num(v, 28, 0).s, "km/h");
+    tile(p, 58, 200, 360, "TRIP DISTANCE", Num(v, 26, 1).s, "km");
+    tile(p, 460, 200, 360, "TRIP FUEL", Num(v, 23, 1).s, "L");
+    tile(p, 862, 200, 360, "TRIP AVERAGE", Num(v, 22, 1).s, "L/100");
+  } else if (page == 2) {
+    tile(p, 58, 93, 360, "0-100", Num(v, 30, 2).s, "s");
+    tile(p, 460, 93, 360, "BEST 0-100", Num(v, 31, 2).s, "s");
+    tile(p, 862, 93, 360, "60-100", Num(v, 32, 2).s, "s");
+    tile(p, 58, 200, 360, "80-120", Num(v, 33, 2).s, "s");
+    tile(p, 460, 200, 360, "100-0", Num(v, 34, 1).s, "m");
+    tile(p, 862, 200, 360, "SPEED", Num(v, 28, 0).s, "km/h");
+  } else {
+    tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "°C");
+    tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "°C");
+    tile(p, 862, 93, 360, "EVAPORATOR", Num(v, 41, 0).s, "°C");
+    tile(p, 58, 200, 360, "BATTERY SOC", Num(v, 42, 0).s, "%");
+    tile(p, 460, 200, 360, "BC FUEL", Num(v, 44, 1).s, "L/100");
+    tile(p, 862, 200, 360, "BC SPEED", Num(v, 45, 0).s, "km/h");
+  }
+}
+} // namespace z_jcw
+
 #include "../res/jcw-native/race_atlas.inc"
 
 const Glyph *findGlyph(unsigned code, int n) {
@@ -1436,11 +1720,14 @@ void drawTheme(int theme, int screen, const View &v, unsigned char *rgb) {
     else if (page == 1) f1::drawP1(p, v);
     else if (page == 2) f1::drawP2(p, v);
     else f1::drawP3(p, v);
-  } else {
+  } else if (theme == kThemeWrc) {
     if (page == 0) wrc::drawP0(p, v);
     else if (page == 1) wrc::drawP1(p, v);
     else if (page == 2) wrc::drawP2(p, v);
     else wrc::drawP3(p, v);
+  } else {
+    if (page == 0) z_jcw::drawHome(p, v);
+    else z_jcw::drawOther(p, v, page);
   }
 }
 } // namespace jcw

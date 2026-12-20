@@ -43,7 +43,7 @@ def audit(path):
         opt_tail = [(c.tag, c.get('id'), c.get('model')) for c in states['10'].findall('./optionComponents/*')[4:]]
         require(opt_tail == [('separator','605',None), ('button','614','85')], f'unexpected OPTION footer: {opt_tail}')
         theme_actions = [b.get('action') for b in states['18'].findall('./components/button')]
-        require(theme_actions == ['30','31','32','33'], f'unexpected theme selector buttons: {theme_actions}')
+        require(theme_actions == ['30','31','32','33','34'], f'unexpected theme selector buttons: {theme_actions}')
         all_ids = [el.get('id') for el in xml.iter() if el.tag != 'property' and el.get('id') is not None]
         require(len(all_ids) == len(set(all_ids)), f'duplicate global RHMI IDs in GaugeApp.xml')
         for state, model in [('10','99'),('15','1099'),('16','2099'),('17','3099')]:
