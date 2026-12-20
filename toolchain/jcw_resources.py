@@ -22,13 +22,12 @@ def node(parent, tag, **attrs):
 def strings(lang):
     return {
         1: 'JCW Gauge',
-        251: 'Built By TAO · Github.com/cerary',
-        260: '运动仪表',
-        262: '油耗与行程',
-        263: '性能计时',
-        264: '车辆状态',
-        265: '主题风格',
-        270: 'JCW 圆环',
+        260: 'Sport Monitor',
+        262: 'Fuel & Trip',
+        263: 'Performance',
+        264: 'Vehicle Status',
+        265: 'Theme',
+        270: 'JCW Ring',
         271: 'BMW M4 GT4',
         272: 'F1 PCU-8D',
         273: 'WRC Rally1',
@@ -46,7 +45,7 @@ def xml():
     for aid, mid, tid in THEMES:
         node(actions,'raAction',id=aid)
         node(node(models,'textIdModel',id=mid,textId=tid),'synonyms')
-    for mid,tid in [(3,1),(47,251),(85,265)]:
+    for mid,tid in [(3,1),(85,265)]:
         node(node(models,'textIdModel',id=mid,textId=tid),'synonyms')
     node(models,'imageIdModel',id=4,imageId=56001)
     node(models,'raPreviewModel',id=22,modelType='StatePreview',previewState=10)
@@ -62,8 +61,6 @@ def xml():
                 node(opt,'button',action=native,id=610+i,model=label,text=txt[key])
             node(opt,'separator',id=605)
             node(opt,'button',action=19,id=614,model=85,text=txt[265])
-            node(opt,'separator',id=606)
-            node(opt,'label',id=607,model=47)
         image = node(node(state,'components'),'image',id=mid+200,model=mid)
         p = node(image,'properties')
         for key,value in [(2,'false'),(3,'true'),(9,1280),(10,480),(20,0),(21,0)]: node(p,'property',id=key,value=value)
@@ -72,8 +69,6 @@ def xml():
     tcomps = node(tstate,'components')
     for i, (aid, mid, tid) in enumerate(THEMES):
         node(tcomps,'button',action=aid,id=620+i,model=mid,text=txt[tid])
-    node(tcomps,'separator',id=625)
-    node(tcomps,'label',id=626,model=47)
     ET.indent(root, space='  ')
     return ET.tostring(root,encoding='utf-8',xml_declaration=True) + b'\n'
 
