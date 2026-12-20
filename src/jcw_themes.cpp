@@ -1511,15 +1511,20 @@ void shell(Canvas &p, const View &v, const char *page) {
   p.fillRect(46, 4, 1188, 472, bg);
   p.rectOutline(46, 4, 1188, 472, 0x242b32);
   logo(p);
-  p.text(1218, 34, page, 18, muted, 1);
   const double rpm = valid(v, 46) ? v.v[46] : 0.0;
+  if (valid(v, 46)) {
+    char rpmText[40]; snprintf(rpmText, sizeof rpmText, "%.0f rpm", v.v[46]);
+    p.text(1214, 34, rpmText, 24, white, 1);
+  } else p.text(1214, 34, page, 18, muted, 1);
+  for (int i = 0; i <= 7; ++i) {
+    char scale[8]; snprintf(scale, sizeof scale, "%d", i * 1000);
+    p.text(315 + i * 106, 13, scale, 13, white);
+  }
   for (int i = 0; i < 22; ++i) {
     Color c = i >= 18 ? red : (i >= 14 ? 0xd79a34 : white);
     if (rpm < (i + 1) * (7000.0 / 22)) c = 0x303942;
     p.fillRect(315 + i * 34, 24, 29, 11, c);
   }
-  p.text(315, 46, "0", 13, muted, -1);
-  p.text(1060, 46, "7000 RPM", 13, muted, 1);
   p.fillRect(56, 68, 1168, 1, edge);
 }
 
@@ -1533,6 +1538,58 @@ void tile(Canvas &p, int x, int y, int w, const char *label, const char *value, 
   p.text(x + w - 12, y + 58, unit, 15, muted, 1);
 }
 
+void homeIcon(Canvas &p, int x, int y, int kind) {
+  const Color c = white;
+  if (kind == 0) { // turbo
+    p.ringArc(x, y, 15, 0, 345, c, 3);
+    p.dot(x, y, 3, c);
+    p.thickLine(x + 12, y - 8, x + 23, y - 8, c, 3);
+    p.thickLine(x + 23, y - 8, x + 23, y + 4, c, 3);
+  } else if (kind == 1) { // pedal
+    p.thickLine(x - 12, y + 15, x + 8, y - 15, c, 5);
+    p.thickLine(x - 14, y + 17, x + 3, y + 17, c, 3);
+  } else if (kind == 2) { // gear
+    p.ringArc(x, y, 15, 0, 360, c, 3);
+    p.ringArc(x, y, 7, 0, 360, c, 2);
+    for (int i = 0; i < 8; ++i) {
+      double a = i * 3.141592653589793 / 4.0;
+      p.thickLine(x + 16*cos(a), y + 16*sin(a), x + 21*cos(a), y + 21*sin(a), c, 4);
+    }
+  } else if (kind == 3) { // power
+    p.thickLine(x + 3, y - 18, x - 8, y + 1, c, 7);
+    p.thickLine(x - 8, y + 1, x + 5, y + 1, c, 6);
+    p.thickLine(x + 5, y + 1, x - 4, y + 19, c, 7);
+  } else if (kind == 4) { // oil
+    p.thickLine(x - 18, y + 7, x + 13, y + 7, c, 3);
+    p.thickLine(x - 12, y - 4, x + 6, y + 7, c, 3);
+    p.thickLine(x - 12, y - 4, x - 18, y + 7, c, 3);
+    p.dot(x + 20, y + 12, 4, c);
+  } else if (kind == 5) { // coolant
+    p.thickLine(x, y - 19, x, y + 8, c, 4);
+    p.dot(x, y + 12, 7, c);
+    p.thickLine(x - 18, y + 20, x - 9, y + 17, c, 2);
+    p.thickLine(x + 9, y + 17, x + 18, y + 20, c, 2);
+  } else if (kind == 6) { // intake
+    p.rectOutline(x - 18, y - 15, 36, 30, c, 2);
+    for (int i = -10; i <= 10; i += 7) p.thickLine(x + i, y - 11, x + i, y + 11, c, 2);
+  } else { // oil pressure
+    p.ringArc(x, y + 4, 18, 195, 345, c, 3);
+    p.thickLine(x, y + 4, x + 9, y - 5, c, 3);
+    p.dot(x, y + 4, 3, c);
+  }
+}
+
+void homeTile(Canvas &p, int x, int y, const char *label, const char *value, const char *unit, int icon) {
+  p.fillRect(x, y, 290, 76, 0x0b0d11);
+  p.rectOutline(x, y, 290, 76, 0x78818a);
+  p.fillRect(x, y, 5, 76, red);
+  p.fillRect(x + 75, y + 12, 1, 52, edge);
+  homeIcon(p, x + 38, y + 38, icon);
+  p.text(x + 91, y + 23, label, 15, white, -1);
+  p.text(x + 91, y + 57, value, 38, white, -1);
+  p.text(x + 278, y + 57, unit, 15, muted, 1);
+}
+
 void drawHome(Canvas &p, const View &v) {
   shell(p, v, "Z JCW");
   char fuel[40], g[40];
@@ -1540,38 +1597,58 @@ void drawHome(Canvas &p, const View &v) {
   if (valid(v, 8) && valid(v, 9))
     snprintf(g, sizeof g, "%.2f", sqrt(v.v[8]*v.v[8] + v.v[9]*v.v[9]));
   else strcpy(g, "--");
-  tile(p, 58, 84, 290, "THROTTLE", Num(v, 2, 0).s, "%");
-  tile(p, 58, 168, 290, "TORQUE", Num(v, 6, 0).s, "Nm");
-  tile(p, 58, 252, 290, "POWER", Num(v, 7, 0).s, "kW");
-  tile(p, 58, 336, 290, "G-FORCE", g, "g", cyan);
-  tile(p, 932, 84, 290, "ENGINE OIL", Num(v, 1, 0).s, "°C", cyan);
-  tile(p, 932, 168, 290, "COOLANT", Num(v, 0, 0).s, "°C", cyan);
-  tile(p, 932, 252, 290, "FUEL LEVEL", fuel, "L");
-  tile(p, 932, 336, 290, "BATTERY SOC", Num(v, 42, 0).s, "%", cyan);
+  homeTile(p, 58, 84, "BOOST", "--", "psi", 0);
+  homeTile(p, 58, 168, "THROTTLE", Num(v, 2, 0).s, "%", 1);
+  homeTile(p, 58, 252, "TORQUE", Num(v, 6, 0).s, "Nm", 2);
+  homeTile(p, 58, 336, "POWER", Num(v, 7, 0).s, "kW", 3);
+  homeTile(p, 932, 84, "OIL TEMP", Num(v, 1, 0).s, "°C", 4);
+  homeTile(p, 932, 168, "COOLANT", Num(v, 0, 0).s, "°C", 5);
+  homeTile(p, 932, 252, "INTAKE", "--", "°C", 6);
+  homeTile(p, 932, 336, "OIL PRESS", "--", "bar", 7);
 
-  const double cx = 640, cy = 247, radius = 162;
-  p.ringArc(cx, cy, radius, 145, 395, 0x64717d, 2);
-  if (valid(v, 28)) p.ringArc(cx, cy, radius, 145, 145 + 250 * sat(v.v[28] / 260.0), red, 7);
+  const double cx = 640, cy = 246, radius = 183;
+  p.ringArc(cx, cy, radius, 145, 395, 0xbcc5cd, 2);
+  if (valid(v, 28)) p.ringArc(cx, cy, radius, 145, 145 + 250 * sat(v.v[28] / 260.0), red, 5);
+  for (int i = 0; i <= 52; ++i) {
+    double a = (145.0 + i * 250.0 / 52.0) * 3.141592653589793 / 180.0;
+    double inner = i % 4 == 0 ? 163.0 : 170.0;
+    p.thickLine(cx + inner*cos(a), cy + inner*sin(a), cx + 176*cos(a), cy + 176*sin(a), white, i % 4 == 0 ? 2.0 : 1.0);
+  }
   for (int i = 0; i <= 13; ++i) {
     double a = (145.0 + i * 250.0 / 13.0) * 3.141592653589793 / 180.0;
-    p.thickLine(cx + 145*cos(a), cy + 145*sin(a), cx + 155*cos(a), cy + 155*sin(a), white, 2);
+    char n[8]; snprintf(n, sizeof n, "%d", i * 20);
+    p.text(cx + 145*cos(a), cy + 145*sin(a), n, 15, white);
   }
-  p.text(cx, 163, "SPEED", 18, muted);
-  p.text(cx, 247, Num(v, 28, 0).s, 104, white);
-  p.text(cx, 315, "km/h", 24, muted);
+  p.ringArc(cx, cy, 231, 146, 185, cyan, 5);
+  p.ringArc(cx, cy, 231, 185, 215, red, 5);
+  p.ringArc(cx, cy, 231, 325, 360, red, 5);
+  p.ringArc(cx, cy, 231, 360, 394, cyan, 5);
+  p.text(402, 150, "POWER", 15, white);
+  p.text(402, 348, "BOOST", 15, white);
+  p.text(878, 150, "TORQUE", 15, white);
+  p.text(878, 348, "TEMP", 15, white);
+  p.text(cx, 244, Num(v, 28, 0).s, 104, white);
+  p.text(cx, 292, "km/h", 24, muted);
+  p.thickLine(cx + 138 * cos(145.0 * 3.141592653589793 / 180.0),
+              cy + 138 * sin(145.0 * 3.141592653589793 / 180.0),
+              cx + 180 * cos(145.0 * 3.141592653589793 / 180.0),
+              cy + 180 * sin(145.0 * 3.141592653589793 / 180.0), red, 3);
   const char *gears[] = {"--", "N", "R", "P", "D", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"};
   int gear = valid(v, 4) && v.v[4] >= 1 && v.v[4] <= 12 ? (int)v.v[4] : 0;
-  p.text(cx, 372, gears[gear], 44, white);
+  p.text(cx, 359, gears[gear], 44, white);
   p.fillRect(58, 428, 1164, 40, panel);
   p.rectOutline(58, 428, 1164, 40, edge);
-  p.text(84, 449, "RPM", 15, muted, -1);
-  p.text(146, 450, Num(v, 46, 0).s, 24, white, -1);
-  p.text(360, 449, "RANGE", 15, muted, -1);
-  p.text(448, 450, Num(v, 21, 0).s, 24, white, -1);
-  p.text(620, 449, "BRAKE", 15, muted, -1);
-  p.text(705, 449, valid(v, 3) ? (v.v[3] > 0 ? "ON" : "OFF") : "--", 24, white, -1);
-  p.text(850, 449, "STEER", 15, muted, -1);
-  p.text(932, 450, Num(v, 38, 0).s, 24, white, -1);
+  p.text(80, 449, "BATTERY SOC", 15, muted, -1);
+  p.text(245, 450, Num(v, 42, 0).s, 24, white, -1);
+  p.text(395, 449, "G-FORCE", 15, muted, -1);
+  p.text(525, 450, g, 24, white, -1);
+  p.text(690, 449, "FUEL", 15, muted, -1);
+  p.text(770, 450, fuel, 24, white, -1);
+  p.text(900, 449, "DRIVE", 15, muted, -1);
+  p.text(1040, 450, "--", 24, white, -1);
+  p.text(305, 450, "%", 15, muted, -1);
+  p.text(590, 450, "g", 15, muted, -1);
+  p.text(820, 450, "L", 15, muted, -1);
 }
 
 void drawOther(Canvas &p, const View &v, int page) {
