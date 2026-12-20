@@ -8,7 +8,17 @@
 #include "jcw_draw.hpp"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
+
+#ifndef GAUGE_PLUGIN_DIR
+#ifdef GAUGE_ENTRYNAV2
+#define GAUGE_PLUGIN_DIR "/opt/hmi/data/ro/Plugins/GaugeApp"
+#else
+#define GAUGE_PLUGIN_DIR "/opt/hmi/ID5/data/ro/Plugins/GaugeApp"
+#endif
+#endif
 
 namespace jcw {
 namespace {
@@ -1401,9 +1411,93 @@ namespace z_jcw {
 const Color bg = 0x080a0d, panel = 0x10151b, edge = 0x34404b;
 const Color white = 0xf5f7f8, muted = 0xa9b7c1, red = 0xd91e39, cyan = 0x38d4dc;
 
+unsigned be32(const Byte *p) {
+  return ((unsigned)p[0] << 24) | ((unsigned)p[1] << 16) | ((unsigned)p[2] << 8) | p[3];
+}
+
+// Decode the unmodified, locally supplied 650x650 RGBA PNG. The allowlisted
+// size/format and bounded allocations keep this asset path independent of HMI
+// framework codecs. The photo is kept out of the public source repository.
+const Byte *officialPixels() {
+  static Byte *pixels = 0;
+  static bool attempted = false;
+  if (attempted) return pixels;
+  attempted = true;
+  FILE *f = fopen(GAUGE_PLUGIN_DIR "/z-jcw-logo-source.png", "rb");
+  if (!f) return 0;
+  if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return 0; }
+  long fileSize = ftell(f);
+  if (fileSize < 100 || fileSize > 1024 * 1024 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return 0; }
+  Byte *file = (Byte*)malloc((size_t)fileSize), *packed = (Byte*)malloc((size_t)fileSize);
+  if (!file || !packed || fread(file, 1, (size_t)fileSize, f) != (size_t)fileSize) {
+    fclose(f); free(file); free(packed); return 0;
+  }
+  fclose(f);
+  const Byte sig[8] = {137,80,78,71,13,10,26,10};
+  bool good = memcmp(file, sig, 8) == 0, ihdr = false;
+  size_t off = 8, count = 0;
+  while (good && off + 12 <= (size_t)fileSize) {
+    unsigned n = be32(file + off);
+    if (n > (size_t)fileSize - off - 12) { good = false; break; }
+    const Byte *type = file + off + 4, *data = file + off + 8;
+    if (!memcmp(type, "IHDR", 4)) {
+      ihdr = n == 13 && be32(data) == 650 && be32(data + 4) == 650 &&
+             data[8] == 8 && data[9] == 6 && data[10] == 0 && data[11] == 0 && data[12] == 0;
+    } else if (!memcmp(type, "IDAT", 4)) {
+      if (n > (size_t)fileSize - count) { good = false; break; }
+      memcpy(packed + count, data, n); count += n;
+    }
+    off += 12 + n;
+    if (!memcmp(type, "IEND", 4)) break;
+  }
+  free(file);
+  if (!good || !ihdr || !count) { free(packed); return 0; }
+  const size_t stride = 650u * 4u, rawSize = 650u * (stride + 1u);
+  Byte *raw = (Byte*)malloc(rawSize);
+  pixels = (Byte*)malloc(650u * stride);
+  uLongf unzipped = (uLongf)rawSize;
+  if (!raw || !pixels || uncompress(raw, &unzipped, packed, (uLong)count) != Z_OK || unzipped != rawSize) {
+    free(packed); free(raw); free(pixels); pixels = 0; return 0;
+  }
+  free(packed);
+  for (int y = 0; y < 650; ++y) {
+    int filter = raw[y * (stride + 1u)];
+    if (filter < 0 || filter > 4) { free(raw); free(pixels); pixels = 0; return 0; }
+    Byte *dst = pixels + y * stride;
+    const Byte *src = raw + y * (stride + 1u) + 1u;
+    const Byte *prev = y ? dst - stride : 0;
+    for (size_t x = 0; x < stride; ++x) {
+      int a = x >= 4 ? dst[x - 4] : 0, b = prev ? prev[x] : 0;
+      int c = prev && x >= 4 ? prev[x - 4] : 0, predict = 0;
+      if (filter == 1) predict = a;
+      else if (filter == 2) predict = b;
+      else if (filter == 3) predict = (a + b) / 2;
+      else if (filter == 4) {
+        int p = a + b - c, da = abs(p - a), db = abs(p - b), dc = abs(p - c);
+        predict = da <= db && da <= dc ? a : (db <= dc ? b : c);
+      }
+      dst[x] = (Byte)(src[x] + predict);
+    }
+  }
+  free(raw);
+  return pixels;
+}
+
 void logo(Canvas &p) {
-  // The logo is drawn at display size using the supplied flag silhouette.
-  // A licensed original vector should replace the text outline before release.
+  const Byte *source = officialPixels();
+  if (source) {
+    // Sample only the actual mark from the source image; no generated or
+    // retyped glyphs. The dark round photo background is transparent here.
+    for (int y = 0; y < 54; ++y) for (int x = 0; x < 210; ++x) {
+      int sx = 100 + x * 440 / 210, sy = 282 + y * 116 / 54;
+      const Byte *q = source + 4 * (sy * 650 + sx);
+      bool whiteInk = q[0] > 75 && q[1] > 75 && q[2] > 75;
+      bool redInk = q[0] > 60 && q[0] > q[1] * 1.35 && q[0] > q[2] * 1.25;
+      if (whiteInk || redInk) p.pix(54 + x, 8 + y, ((Color)q[0] << 16) | ((Color)q[1] << 8) | q[2], q[3]);
+    }
+    return;
+  }
+  // Source-free fallback for host builds and public source checkouts.
   p.fillRect(56, 20, 55, 10, white);
   p.fillRect(67, 37, 44, 10, white);
   p.thickLine(105, 25, 120, 14, white, 10);
@@ -1450,8 +1544,8 @@ void drawHome(Canvas &p, const View &v) {
   tile(p, 58, 168, 290, "TORQUE", Num(v, 6, 0).s, "Nm");
   tile(p, 58, 252, 290, "POWER", Num(v, 7, 0).s, "kW");
   tile(p, 58, 336, 290, "G-FORCE", g, "g", cyan);
-  tile(p, 932, 84, 290, "ENGINE OIL", Num(v, 1, 0).s, "C", cyan);
-  tile(p, 932, 168, 290, "COOLANT", Num(v, 0, 0).s, "C", cyan);
+  tile(p, 932, 84, 290, "ENGINE OIL", Num(v, 1, 0).s, "°C", cyan);
+  tile(p, 932, 168, 290, "COOLANT", Num(v, 0, 0).s, "°C", cyan);
   tile(p, 932, 252, 290, "FUEL LEVEL", fuel, "L");
   tile(p, 932, 336, 290, "BATTERY SOC", Num(v, 42, 0).s, "%", cyan);
 
@@ -1498,9 +1592,9 @@ void drawOther(Canvas &p, const View &v, int page) {
     tile(p, 460, 200, 360, "100-0", Num(v, 34, 1).s, "m");
     tile(p, 862, 200, 360, "SPEED", Num(v, 28, 0).s, "km/h");
   } else {
-    tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "C");
-    tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "C");
-    tile(p, 862, 93, 360, "EVAPORATOR", Num(v, 41, 0).s, "C");
+    tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "°C");
+    tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "°C");
+    tile(p, 862, 93, 360, "EVAPORATOR", Num(v, 41, 0).s, "°C");
     tile(p, 58, 200, 360, "BATTERY SOC", Num(v, 42, 0).s, "%");
     tile(p, 460, 200, 360, "BC FUEL", Num(v, 44, 1).s, "L/100");
     tile(p, 862, 200, 360, "BC SPEED", Num(v, 45, 0).s, "km/h");

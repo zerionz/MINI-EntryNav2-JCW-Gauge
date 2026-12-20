@@ -87,10 +87,15 @@ def build(work):
     subprocess.run([zig,'cc',*common,'-nostdlib','-shared','-Wl,-soname,'+SO,'-Wl,-z,defs','-Wl,--allow-shlib-undefined',
                     '-Wl,--as-needed',*objects,*link,'-lc','-o',work/SO],check=True)
 
-def resources(work):
+def resources(work, logo=None):
     res=work/'jcw'; generate(res)
     files={p.name:p.read_bytes() for p in res.iterdir()}
     files['OFL.txt']=(ROOT/'res/jcw-native/OFL.txt').read_bytes()
+    if logo is not None:
+        data=logo.read_bytes()
+        need(data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack_from('>II',data,16)==(650,650),
+             'Z JCW logo source must be the validated 650x650 PNG')
+        files['z-jcw-logo-source.png']=data
     return files
 
 def manifest(files): return ''.join(f'{len(files[k])} {k}\n' for k in sorted(files)).encode()
@@ -120,9 +125,11 @@ def verify(path,work,expected):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('command',choices=['build','verify'])
-    parser.add_argument('--runtime',type=Path,required=True); parser.add_argument('--package',type=Path,default=ROOT/'dist/EntryNav2/JCW-1280x480/GaugeApp.tar'); a=parser.parse_args()
+    parser.add_argument('--runtime',type=Path,required=True); parser.add_argument('--package',type=Path,default=ROOT/'dist/EntryNav2/JCW-1280x480/GaugeApp.tar')
+    parser.add_argument('--logo',type=Path,help='private, unmodified 650x650 official Z JCW source PNG')
+    a=parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        work=Path(tmp); stage(a.runtime,work); expected=resources(work)
+        work=Path(tmp); stage(a.runtime,work); expected=resources(work,a.logo)
         build(work)
         if a.command=='build':
             a.package.parent.mkdir(parents=True,exist_ok=True)
