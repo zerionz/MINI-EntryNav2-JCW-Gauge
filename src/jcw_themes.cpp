@@ -180,6 +180,14 @@ struct Num {
   }
 };
 
+struct EngineNum {
+  char s[48];
+  EngineNum(const View &v, EngineSignal signal, int prec, double multiplier = 1.0) {
+    if (v.engineOk[signal]) snprintf(s, sizeof s, "%.*f", prec, v.engine[signal] * multiplier);
+    else strcpy(s, "--");
+  }
+};
+
 int engineCode(const View &v) {
   return (valid(v, 43) && v.v[43] >= 0.0 && v.v[43] <= 20.0) ? (int)(v.v[43] + 0.5) : -1;
 }
@@ -196,6 +204,7 @@ void fmtDuration(const View &v, char *out, size_t n) {
 
 
 int screenToPage(int screen) {
+  if (screen == 21 || screen == 5) return 4;
   if (screen == 15 || screen == 2) return 1;
   if (screen == 16 || screen == 3) return 2;
   if (screen == 17 || screen == 4) return 3;
@@ -1597,14 +1606,14 @@ void drawHome(Canvas &p, const View &v) {
   if (valid(v, 8) && valid(v, 9))
     snprintf(g, sizeof g, "%.2f", sqrt(v.v[8]*v.v[8] + v.v[9]*v.v[9]));
   else strcpy(g, "--");
-  homeTile(p, 58, 84, "BOOST", "--", "psi", 0);
+  homeTile(p, 58, 84, "BOOST", EngineNum(v, kBoost, 1, 14.5037738).s, "psi", 0);
   homeTile(p, 58, 168, "THROTTLE", Num(v, 2, 0).s, "%", 1);
   homeTile(p, 58, 252, "TORQUE", Num(v, 6, 0).s, "Nm", 2);
   homeTile(p, 58, 336, "POWER", Num(v, 7, 0).s, "kW", 3);
   homeTile(p, 932, 84, "OIL TEMP", Num(v, 1, 0).s, "°C", 4);
   homeTile(p, 932, 168, "COOLANT", Num(v, 0, 0).s, "°C", 5);
-  homeTile(p, 932, 252, "INTAKE", "--", "°C", 6);
-  homeTile(p, 932, 336, "OIL PRESS", "--", "bar", 7);
+  homeTile(p, 932, 252, "INTAKE", EngineNum(v, kIat, 0).s, "°C", 6);
+  homeTile(p, 932, 336, "OIL PRESS", EngineNum(v, kOilPress, 1).s, "bar", 7);
 
   const double cx = 640, cy = 246, radius = 183;
   p.ringArc(cx, cy, radius, 145, 395, 0xbcc5cd, 2);
@@ -1638,21 +1647,21 @@ void drawHome(Canvas &p, const View &v) {
   p.text(cx, 359, gears[gear], 44, white);
   p.fillRect(58, 428, 1164, 40, panel);
   p.rectOutline(58, 428, 1164, 40, edge);
-  p.text(80, 449, "BATTERY SOC", 15, muted, -1);
-  p.text(245, 450, Num(v, 42, 0).s, 24, white, -1);
+  p.text(80, 449, "BATTERY 12V", 15, muted, -1);
+  p.text(245, 450, EngineNum(v, kBatteryV, 1).s, 24, white, -1);
   p.text(395, 449, "G-FORCE", 15, muted, -1);
   p.text(525, 450, g, 24, white, -1);
   p.text(690, 449, "FUEL", 15, muted, -1);
   p.text(770, 450, fuel, 24, white, -1);
   p.text(900, 449, "DRIVE", 15, muted, -1);
   p.text(1040, 450, "--", 24, white, -1);
-  p.text(305, 450, "%", 15, muted, -1);
+  p.text(305, 450, "V", 15, muted, -1);
   p.text(590, 450, "g", 15, muted, -1);
   p.text(820, 450, "L", 15, muted, -1);
 }
 
 void drawOther(Canvas &p, const View &v, int page) {
-  const char *names[] = {"", "FUEL & TRIP", "PERFORMANCE", "VEHICLE STATUS"};
+  const char *names[] = {"", "FUEL & TRIP", "PERFORMANCE", "VEHICLE STATUS", "ENGINE DETAILS"};
   shell(p, v, names[page]);
   p.text(58, 80, names[page], 15, white, -1);
   if (page == 1) {
@@ -1690,7 +1699,7 @@ void drawOther(Canvas &p, const View &v, int page) {
     p.fillRect(58, 411, 1164, 1, edge);
     p.text(58, 441, "TIMING USES VEHICLE SPEED", 15, muted, -1);
     p.text(1222, 441, "LAST AND BEST RESULTS", 15, muted, 1);
-  } else {
+  } else if (page == 3) {
     tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "°C");
     tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "°C");
     tile(p, 862, 93, 360, "EVAPORATOR", Num(v, 41, 0).s, "°C");
@@ -1710,6 +1719,19 @@ void drawOther(Canvas &p, const View &v, int page) {
     tile(p, 862, 307, 360, "OUTSIDE - INSIDE", delta, "°C");
     p.fillRect(58, 411, 1164, 1, edge);
     p.text(58, 441, "LIVE VEHICLE STATUS", 15, muted, -1);
+    p.text(1222, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
+  } else {
+    tile(p, 58, 93, 360, "RAIL PRESSURE", EngineNum(v, kRailPress, 1).s, "bar");
+    tile(p, 460, 93, 360, "LAMBDA", EngineNum(v, kLambda, 3).s, "ratio");
+    tile(p, 862, 93, 360, "AFR", EngineNum(v, kAfr, 2).s, "ratio");
+    tile(p, 58, 200, 360, "IGNITION TIMING", EngineNum(v, kTiming, 1).s, "deg");
+    tile(p, 460, 200, 360, "SHORT FUEL TRIM", EngineNum(v, kStft, 1).s, "%");
+    tile(p, 862, 200, 360, "LONG FUEL TRIM", EngineNum(v, kLtft, 1).s, "%");
+    tile(p, 58, 307, 360, "MASS AIR FLOW", EngineNum(v, kMaf, 1).s, "g/s");
+    tile(p, 460, 307, 360, "ENGINE LOAD", EngineNum(v, kLoad, 0).s, "%");
+    tile(p, 862, 307, 360, "RON ADAPTATION", EngineNum(v, kRon, 1).s, "RON");
+    p.fillRect(58, 411, 1164, 1, edge);
+    p.text(58, 441, "MINI STATS ENGINE FEED", 15, muted, -1);
     p.text(1222, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
   }
 }
@@ -1737,6 +1759,13 @@ int glyphMask(const Glyph &g, int x, int y) {
 
 void drawTheme(int theme, int screen, const View &v, unsigned char *rgb) {
   if (!rgb) return;
+  if (screenToPage(screen) == 4) {
+    releaseCache();
+    memset(rgb, 0, (size_t)W * H * 4);
+    Canvas detail(rgb);
+    z_jcw::drawOther(detail, v, 4);
+    return;
+  }
   if (theme <= kThemeJcwRing || theme >= kThemeCount) {
     draw(screen, v, rgb);
     return;

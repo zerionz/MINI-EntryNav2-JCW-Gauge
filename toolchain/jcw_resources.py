@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from gaugegen.texts import LANGS, TEXTS, ui_lang_of_text_db
 
 # (state, dashboard model, native action, title model, title text ID, focus event)
-PAGES = [(10, 99, 8, 80, 260, 90), (15, 1099, 11, 82, 262, 92), (16, 2099, 13, 83, 263, 93), (17, 3099, 14, 84, 264, 94)]
+PAGES = [(10, 99, 8, 80, 260, 90), (15, 1099, 11, 82, 262, 92), (16, 2099, 13, 83, 263, 93), (17, 3099, 14, 84, 264, 94), (21, 4099, 23, 96, 266, 95)]
 # Theme selector submenu: state 18, hmiAction 19 (unique global RHMI ID, never collides with state 15), strict 1:1 raAction 30..33
 THEMES = [(30, 86, 270), (31, 87, 271), (32, 88, 272), (33, 89, 273), (34, 91, 274)]
 
@@ -27,6 +27,7 @@ def strings(lang):
         263: 'Performance',
         264: 'Vehicle Status',
         265: 'Theme',
+        266: 'Engine Details',
         270: 'JCW Ring',
         271: 'BMW M4 GT4',
         272: 'F1 PCU-8D',
@@ -61,7 +62,7 @@ def xml():
             for i,(_,_,native,label,key,_) in enumerate(PAGES):
                 node(opt,'button',action=native,id=610+i,model=label,text=txt[key])
             node(opt,'separator',id=605)
-            node(opt,'button',action=19,id=614,model=85,text=txt[265])
+            node(opt,'button',action=19,id=615,model=85,text=txt[265])
         image = node(node(state,'components'),'image',id=mid+200,model=mid)
         p = node(image,'properties')
         for key,value in [(2,'false'),(3,'true'),(9,1280),(10,480),(20,0),(21,0)]: node(p,'property',id=key,value=value)

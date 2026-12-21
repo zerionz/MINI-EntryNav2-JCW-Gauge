@@ -2,6 +2,8 @@
 #ifndef JCW_DRAW_HPP
 #define JCW_DRAW_HPP
 namespace jcw {
+enum EngineSignal { kBoost, kIat, kOilPress, kBatteryV, kRailPress, kLambda,
+  kAfr, kTiming, kStft, kLtft, kMaf, kLoad, kRon, kEngineSignalCount };
 // Compact RGBA8888 (transparent background), row stride 1280*4; caller owns 1280*480*4 bytes.
 // Use one serialized render thread. No vehicle, graphics or font-library dependencies.
 struct View {
@@ -9,6 +11,8 @@ struct View {
   bool ok[48];
   double history[30];
   bool historyOk[30];
+  double engine[kEngineSignalCount];
+  bool engineOk[kEngineSignalCount];
 };
 enum Theme {
   kThemeJcwRing = 0, // JCW 圆环 (default)

@@ -117,7 +117,7 @@ void renderRun(void* self) {
             g_state.noDataLogged = true;
             warnNoData = true;
         }
-        nextDelayMs = (g_state.visible >= 0 && g_state.visible <= 3) ? kRenderMs : kIdleRenderMs;
+        nextDelayMs = (g_state.visible >= 0 && g_state.visible <= 4) ? kRenderMs : kIdleRenderMs;
         repost = (g_app == app && myGen == g_runGen);
     }
     if (warnNoData)
@@ -148,7 +148,7 @@ void subscribeRun(void* self) {
 // Each navigation action selects its live source even if this head unit never publishes a title.
 typedef bool (*ActionStub)(void*, const bmw::Parcel&);
 int savedPage(int screen) {
-    return screen == 2 ? 1 : screen == 3 ? 2 : screen == 4 ? 3 : 0;
+    return screen == 2 ? 1 : screen == 3 ? 2 : screen == 4 ? 3 : screen == 5 ? 4 : 0;
 }
 bool openRememberedPage(void* ctx, const bmw::Parcel&) {
     bmw::PluginApp* app = static_cast<bmw::PluginApp*>(ctx);
@@ -160,7 +160,7 @@ bool openRememberedPage(void* ctx, const bmw::Parcel&) {
         g_state.visible = s;
     }
     renderScreen(pluginSink(app), s, kEverything);
-    const unsigned events[] = {90,92,93,94};
+    const unsigned events[] = {90,92,93,94,95};
     app->triggerEvent(events[s]);
     return true;
 }
@@ -178,7 +178,7 @@ bool selectTheme(void* ctx, const bmw::Parcel&) {
     }
     invalidateScreens(false);                // preserve session brakePeakFrac while forcing theme redraw
     renderScreen(pluginSink(app), s, kEverything);
-    const unsigned events[] = {90,92,93,94};
+    const unsigned events[] = {90,92,93,94,95};
     app->triggerEvent(events[s]);
     elog("theme switched -> %d (page %d)", ThemeId, s);
     return true;

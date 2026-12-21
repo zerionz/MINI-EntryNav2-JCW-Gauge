@@ -37,16 +37,16 @@ def audit(path):
         actions = {a.get('id'): a.get('target') for a in xml.iter('hmiAction')}
         require(actions.get('8') == '10', 'home must target state 10')
         states = {s.get('id'): s for s in xml.iter('hmiState')}
-        require(set(states) == {'10','15','16','17','18'}, f'unexpected native states: {list(states)}')
+        require(set(states) == {'10','15','16','17','18','21'}, f'unexpected native states: {list(states)}')
         targets = {actions.get(b.get('action')) for b in states['10'].findall('./optionComponents/button')}
-        require({'10','15','16','17','18'} <= targets, 'OPTION menu does not expose all four pages + theme menu by native actions')
-        opt_tail = [(c.tag, c.get('id'), c.get('model')) for c in states['10'].findall('./optionComponents/*')[4:]]
-        require(opt_tail == [('separator','605',None), ('button','614','85')], f'unexpected OPTION footer: {opt_tail}')
+        require({'10','15','16','17','18','21'} <= targets, 'OPTION menu does not expose all five pages + theme menu by native actions')
+        opt_tail = [(c.tag, c.get('id'), c.get('model')) for c in states['10'].findall('./optionComponents/*')[5:]]
+        require(opt_tail == [('separator','605',None), ('button','615','85')], f'unexpected OPTION footer: {opt_tail}')
         theme_actions = [b.get('action') for b in states['18'].findall('./components/button')]
         require(theme_actions == ['30','31','32','33','34'], f'unexpected theme selector buttons: {theme_actions}')
         all_ids = [el.get('id') for el in xml.iter() if el.tag != 'property' and el.get('id') is not None]
         require(len(all_ids) == len(set(all_ids)), f'duplicate global RHMI IDs in GaugeApp.xml')
-        for state, model in [('10','99'),('15','1099'),('16','2099'),('17','3099')]:
+        for state, model in [('10','99'),('15','1099'),('16','2099'),('17','3099'),('21','4099')]:
             require(any(i.get('model') == model for i in states[state].findall('./components/image')), f'missing image sink: {state}/{model}')
         so = payload['libGaugeApp.so']
         require(so[:6] == b'\x7fELF\x01\x01', 'not ELF32 little-endian')
@@ -54,7 +54,7 @@ def audit(path):
         flags = struct.unpack_from('<I', so, 36)[0]
         require(flags & 0x400 and not flags & 0x200, 'not ARM hard-float ABI')
         require(b'pluginAppInfo\0' in so, 'pluginAppInfo missing')
-    print('PASS: archive paths; 4 native pages + clean OPTION menu; entry 8 -> 10; four XML render sinks; ELF32 ARM hard-float.')
+    print('PASS: archive paths; 5 native pages + clean OPTION menu; entry 8 -> 10; five XML render sinks; ELF32 ARM hard-float.')
     print('sha256', hashlib.sha256(path.read_bytes()).hexdigest(), path)
 
 
