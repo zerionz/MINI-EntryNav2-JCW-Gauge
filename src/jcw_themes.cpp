@@ -1517,14 +1517,14 @@ void logo(Canvas &p) {
 }
 
 void shell(Canvas &p, const View &v, const char *page) {
-  p.fillRect(46, 4, 1188, 472, bg);
-  p.rectOutline(46, 4, 1188, 472, 0x242b32);
+  p.fillRect(0, 0, 1280, 480, bg);
+  p.rectOutline(46, 4, 1136, 472, 0x242b32);
   logo(p);
   const double rpm = valid(v, 46) ? v.v[46] : 0.0;
   if (valid(v, 46)) {
     char rpmText[40]; snprintf(rpmText, sizeof rpmText, "%.0f rpm", v.v[46]);
-    p.text(1214, 34, rpmText, 24, white, 1);
-  } else p.text(1214, 34, page, 18, muted, 1);
+    p.text(1162, 34, rpmText, 24, white, 1);
+  } else p.text(1162, 34, page, 18, muted, 1);
   for (int i = 0; i <= 7; ++i) {
     char scale[8]; snprintf(scale, sizeof scale, "%d", i * 1000);
     p.text(315 + i * 106, 13, scale, 13, white);
@@ -1534,7 +1534,7 @@ void shell(Canvas &p, const View &v, const char *page) {
     if (rpm < (i + 1) * (7000.0 / 22)) c = 0x303942;
     p.fillRect(315 + i * 34, 24, 29, 11, c);
   }
-  p.fillRect(56, 68, 1168, 1, edge);
+  p.fillRect(56, 68, 1112, 1, edge);
 }
 
 void tile(Canvas &p, int x, int y, int w, const char *label, const char *value, const char *unit,
@@ -1589,14 +1589,14 @@ void homeIcon(Canvas &p, int x, int y, int kind) {
 }
 
 void homeTile(Canvas &p, int x, int y, const char *label, const char *value, const char *unit, int icon) {
-  p.fillRect(x, y, 290, 76, 0x0b0d11);
-  p.rectOutline(x, y, 290, 76, 0x78818a);
+  p.fillRect(x, y, 280, 76, 0x0b0d11);
+  p.rectOutline(x, y, 280, 76, 0x78818a);
   p.fillRect(x, y, 5, 76, red);
   p.fillRect(x + 75, y + 12, 1, 52, edge);
   homeIcon(p, x + 38, y + 38, icon);
   p.text(x + 91, y + 23, label, 15, white, -1);
   p.text(x + 91, y + 57, value, 38, white, -1);
-  p.text(x + 278, y + 57, unit, 15, muted, 1);
+  p.text(x + 268, y + 57, unit, 15, muted, 1);
 }
 
 void drawHome(Canvas &p, const View &v) {
@@ -1606,16 +1606,16 @@ void drawHome(Canvas &p, const View &v) {
   if (valid(v, 8) && valid(v, 9))
     snprintf(g, sizeof g, "%.2f", sqrt(v.v[8]*v.v[8] + v.v[9]*v.v[9]));
   else strcpy(g, "--");
-  homeTile(p, 58, 84, "BOOST", EngineNum(v, kBoost, 1, 14.5037738).s, "psi", 0);
-  homeTile(p, 58, 168, "THROTTLE", Num(v, 2, 0).s, "%", 1);
-  homeTile(p, 58, 252, "TORQUE", Num(v, 6, 0).s, "Nm", 2);
-  homeTile(p, 58, 336, "POWER", Num(v, 7, 0).s, "kW", 3);
-  homeTile(p, 932, 84, "OIL TEMP", Num(v, 1, 0).s, "°C", 4);
-  homeTile(p, 932, 168, "COOLANT", Num(v, 0, 0).s, "°C", 5);
-  homeTile(p, 932, 252, "INTAKE", EngineNum(v, kIat, 0).s, "°C", 6);
-  homeTile(p, 932, 336, "OIL PRESS", EngineNum(v, kOilPress, 1).s, "bar", 7);
+  homeTile(p, 34, 84, "BOOST", EngineNum(v, kBoost, 1, 14.5037738).s, "psi", 0);
+  homeTile(p, 18, 168, "THROTTLE", Num(v, 2, 0).s, "%", 1);
+  homeTile(p, 18, 252, "TORQUE", Num(v, 6, 0).s, "Nm", 2);
+  homeTile(p, 34, 336, "POWER", Num(v, 7, 0).s, "kW", 3);
+  homeTile(p, 866, 84, "OIL TEMP", Num(v, 1, 0).s, "°C", 4);
+  homeTile(p, 886, 168, "COOLANT", Num(v, 0, 0).s, "°C", 5);
+  homeTile(p, 886, 252, "INTAKE", EngineNum(v, kIat, 0).s, "°C", 6);
+  homeTile(p, 866, 336, "OIL PRESS", EngineNum(v, kOilPress, 1).s, "bar", 7);
 
-  const double cx = 640, cy = 246, radius = 183;
+  const double cx = 600, cy = 246, radius = 183;
   p.ringArc(cx, cy, radius, 145, 395, 0xbcc5cd, 2);
   if (valid(v, 28)) p.ringArc(cx, cy, radius, 145, 145 + 250 * sat(v.v[28] / 260.0), red, 5);
   for (int i = 0; i <= 52; ++i) {
@@ -1632,10 +1632,10 @@ void drawHome(Canvas &p, const View &v) {
   p.ringArc(cx, cy, 231, 185, 215, red, 5);
   p.ringArc(cx, cy, 231, 325, 360, red, 5);
   p.ringArc(cx, cy, 231, 360, 394, cyan, 5);
-  p.text(402, 150, "POWER", 15, white);
-  p.text(402, 348, "BOOST", 15, white);
-  p.text(878, 150, "TORQUE", 15, white);
-  p.text(878, 348, "TEMP", 15, white);
+  p.text(349, 150, "POWER", 15, white);
+  p.text(349, 348, "BOOST", 15, white);
+  p.text(847, 150, "TORQUE", 15, white);
+  p.text(847, 348, "TEMP", 15, white);
   p.text(cx, 244, Num(v, 28, 0).s, 104, white);
   p.text(cx, 292, "km/h", 24, muted);
   p.thickLine(cx + 138 * cos(145.0 * 3.141592653589793 / 180.0),
@@ -1645,8 +1645,8 @@ void drawHome(Canvas &p, const View &v) {
   const char *gears[] = {"--", "N", "R", "P", "D", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"};
   int gear = valid(v, 4) && v.v[4] >= 1 && v.v[4] <= 12 ? (int)v.v[4] : 0;
   p.text(cx, 359, gears[gear], 44, white);
-  p.fillRect(58, 428, 1164, 40, panel);
-  p.rectOutline(58, 428, 1164, 40, edge);
+  p.fillRect(34, 428, 1132, 40, panel);
+  p.rectOutline(34, 428, 1132, 40, edge);
   p.text(80, 449, "BATTERY 12V", 15, muted, -1);
   p.text(245, 450, EngineNum(v, kBatteryV, 1).s, 24, white, -1);
   p.text(395, 449, "G-FORCE", 15, muted, -1);
@@ -1658,6 +1658,8 @@ void drawHome(Canvas &p, const View &v) {
   p.text(305, 450, "V", 15, muted, -1);
   p.text(590, 450, "g", 15, muted, -1);
   p.text(820, 450, "L", 15, muted, -1);
+  p.ringArc(600, 246, 590, 164, 196, red, 3);
+  p.ringArc(600, 246, 568, -16, 16, red, 3);
 }
 
 void drawOther(Canvas &p, const View &v, int page) {
@@ -1665,74 +1667,74 @@ void drawOther(Canvas &p, const View &v, int page) {
   shell(p, v, names[page]);
   p.text(58, 80, names[page], 15, white, -1);
   if (page == 1) {
-    tile(p, 58, 93, 360, "FUEL LEVEL", Num(v, 20, 1).s, "L");
-    tile(p, 460, 93, 360, "RANGE", Num(v, 21, 0).s, "km");
-    tile(p, 862, 93, 360, "SPEED", Num(v, 28, 0).s, "km/h");
-    tile(p, 58, 200, 360, "TRIP DISTANCE", Num(v, 26, 1).s, "km");
-    tile(p, 460, 200, 360, "TRIP FUEL", Num(v, 23, 1).s, "L");
-    tile(p, 862, 200, 360, "TRIP AVERAGE", Num(v, 22, 1).s, "L/100");
-    tile(p, 58, 307, 360, "LIVE CONSUMPTION", Num(v, 24, 1).s, "L/100");
-    tile(p, 460, 307, 360, "IDLE FUEL RATE", Num(v, 25, 1).s, "L/h");
-    tile(p, 862, 307, 360, "TRIP TIME", Num(v, 27, 0).s, "min");
+    tile(p, 58, 93, 340, "FUEL LEVEL", Num(v, 20, 1).s, "L");
+    tile(p, 440, 93, 340, "RANGE", Num(v, 21, 0).s, "km");
+    tile(p, 822, 93, 340, "SPEED", Num(v, 28, 0).s, "km/h");
+    tile(p, 58, 200, 340, "TRIP DISTANCE", Num(v, 26, 1).s, "km");
+    tile(p, 440, 200, 340, "TRIP FUEL", Num(v, 23, 1).s, "L");
+    tile(p, 822, 200, 340, "TRIP AVERAGE", Num(v, 22, 1).s, "L/100");
+    tile(p, 58, 307, 340, "LIVE CONSUMPTION", Num(v, 24, 1).s, "L/100");
+    tile(p, 440, 307, 340, "IDLE FUEL RATE", Num(v, 25, 1).s, "L/h");
+    tile(p, 822, 307, 340, "TRIP TIME", Num(v, 27, 0).s, "min");
     p.text(58, 407, "CONSUMPTION HISTORY  /  10 s intervals", 15, muted, -1);
     for (int i = 0; i < 30; ++i) {
-      int x = 58 + i * 39;
+      int x = 58 + i * 37;
       int h = v.historyOk[i] ? (int)(sat(v.history[i] / 20.0) * 42.0) : 0;
       p.fillRect(x, 454 - h, 29, h, i == 29 ? red : white);
     }
-    p.fillRect(58, 455, 1164, 1, edge);
+    p.fillRect(58, 455, 1110, 1, edge);
   } else if (page == 2) {
-    tile(p, 58, 93, 360, "0-100", Num(v, 30, 2).s, "s");
-    tile(p, 460, 93, 360, "BEST 0-100", Num(v, 31, 2).s, "s");
-    tile(p, 862, 93, 360, "60-100", Num(v, 32, 2).s, "s");
-    tile(p, 58, 200, 360, "80-120", Num(v, 33, 2).s, "s");
-    tile(p, 460, 200, 360, "100-0", Num(v, 34, 1).s, "m");
-    tile(p, 862, 200, 360, "SPEED", Num(v, 28, 0).s, "km/h");
-    tile(p, 58, 307, 360, "LIVE TIMER", Num(v, 29, 2).s, "s");
-    tile(p, 460, 307, 360, "QUARTER MILE", Num(v, 35, 2).s, "s");
+    tile(p, 58, 93, 340, "0-100", Num(v, 30, 2).s, "s");
+    tile(p, 440, 93, 340, "BEST 0-100", Num(v, 31, 2).s, "s");
+    tile(p, 822, 93, 340, "60-100", Num(v, 32, 2).s, "s");
+    tile(p, 58, 200, 340, "80-120", Num(v, 33, 2).s, "s");
+    tile(p, 440, 200, 340, "100-0", Num(v, 34, 1).s, "m");
+    tile(p, 822, 200, 340, "SPEED", Num(v, 28, 0).s, "km/h");
+    tile(p, 58, 307, 340, "LIVE TIMER", Num(v, 29, 2).s, "s");
+    tile(p, 440, 307, 340, "QUARTER MILE", Num(v, 35, 2).s, "s");
     const char *status = "--";
     if (valid(v, 36)) {
       int s = (int)v.v[36];
       status = s == 1 ? "READY" : (s == 2 ? "RUNNING" : (s == 3 ? "FINISHED" : (s == 4 ? "BRAKING" : "--")));
     }
-    tile(p, 862, 307, 360, "RUN STATUS", status, "", cyan);
-    p.fillRect(58, 411, 1164, 1, edge);
+    tile(p, 822, 307, 340, "RUN STATUS", status, "", cyan);
+    p.fillRect(58, 411, 1110, 1, edge);
     p.text(58, 441, "TIMING USES VEHICLE SPEED", 15, muted, -1);
-    p.text(1222, 441, "LAST AND BEST RESULTS", 15, muted, 1);
+    p.text(1162, 441, "LAST AND BEST RESULTS", 15, muted, 1);
   } else if (page == 3) {
-    tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "°C");
-    tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "°C");
-    tile(p, 862, 93, 360, "EVAPORATOR", Num(v, 41, 0).s, "°C");
-    tile(p, 58, 200, 360, "BATTERY SOC", Num(v, 42, 0).s, "%");
-    tile(p, 460, 200, 360, "BC FUEL", Num(v, 44, 1).s, "L/100");
-    tile(p, 862, 200, 360, "BC SPEED", Num(v, 45, 0).s, "km/h");
-    tile(p, 58, 307, 360, "STEERING ANGLE", Num(v, 38, 0).s, "°");
+    tile(p, 58, 93, 340, "OUTSIDE", Num(v, 39, 0).s, "°C");
+    tile(p, 440, 93, 340, "INSIDE", Num(v, 40, 0).s, "°C");
+    tile(p, 822, 93, 340, "EVAPORATOR", Num(v, 41, 0).s, "°C");
+    tile(p, 58, 200, 340, "BATTERY SOC", Num(v, 42, 0).s, "%");
+    tile(p, 440, 200, 340, "BC FUEL", Num(v, 44, 1).s, "L/100");
+    tile(p, 822, 200, 340, "BC SPEED", Num(v, 45, 0).s, "km/h");
+    tile(p, 58, 307, 340, "STEERING ANGLE", Num(v, 38, 0).s, "°");
     const char *engine = "--";
     if (valid(v, 43)) {
       int e = (int)v.v[43];
       engine = e == 0 ? "OFF" : (e == 1 ? "STARTING" : (e == 2 ? "RUNNING" : "--"));
     }
-    tile(p, 460, 307, 360, "ENGINE", engine, "", cyan);
+    tile(p, 440, 307, 340, "ENGINE", engine, "", cyan);
     char delta[32];
     if (valid(v, 39) && valid(v, 40)) snprintf(delta, sizeof delta, "%.0f", v.v[39] - v.v[40]);
     else strcpy(delta, "--");
-    tile(p, 862, 307, 360, "OUTSIDE - INSIDE", delta, "°C");
-    p.fillRect(58, 411, 1164, 1, edge);
+    tile(p, 822, 307, 340, "OUTSIDE - INSIDE", delta, "°C");
+    p.fillRect(58, 411, 1110, 1, edge);
     p.text(58, 441, "LIVE VEHICLE STATUS", 15, muted, -1);
-    p.text(1222, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
+    p.text(1162, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
   } else {
-    tile(p, 58, 93, 360, "RAIL PRESSURE", EngineNum(v, kRailPress, 1).s, "bar");
-    tile(p, 460, 93, 360, "LAMBDA", EngineNum(v, kLambda, 3).s, "ratio");
-    tile(p, 862, 93, 360, "AFR", EngineNum(v, kAfr, 2).s, "ratio");
-    tile(p, 58, 200, 360, "IGNITION TIMING", EngineNum(v, kTiming, 1).s, "deg");
-    tile(p, 460, 200, 360, "SHORT FUEL TRIM", EngineNum(v, kStft, 1).s, "%");
-    tile(p, 862, 200, 360, "LONG FUEL TRIM", EngineNum(v, kLtft, 1).s, "%");
-    tile(p, 58, 307, 360, "MASS AIR FLOW", EngineNum(v, kMaf, 1).s, "g/s");
-    tile(p, 460, 307, 360, "ENGINE LOAD", EngineNum(v, kLoad, 0).s, "%");
-    tile(p, 862, 307, 360, "RON ADAPTATION", EngineNum(v, kRon, 1).s, "RON");
-    p.fillRect(58, 411, 1164, 1, edge);
+    tile(p, 58, 93, 340, "RAIL PRESSURE", EngineNum(v, kRailPress, 1).s, "bar");
+    tile(p, 440, 93, 340, "LAMBDA", EngineNum(v, kLambda, 3).s, "ratio");
+    tile(p, 822, 93, 340, "AFR", EngineNum(v, kAfr, 2).s, "ratio");
+    tile(p, 58, 200, 340, "IGNITION TIMING", EngineNum(v, kTiming, 1).s, "deg");
+    tile(p, 440, 200, 340, "SHORT FUEL TRIM", EngineNum(v, kStft, 1).s, "%");
+    tile(p, 822, 200, 340, "LONG FUEL TRIM", EngineNum(v, kLtft, 1).s, "%");
+    tile(p, 58, 307, 340, "MASS AIR FLOW", EngineNum(v, kMaf, 1).s, "g/s");
+    tile(p, 440, 307, 340, "ENGINE LOAD", EngineNum(v, kLoad, 0).s, "%");
+    tile(p, 822, 307, 340, "RON ADAPTATION", EngineNum(v, kRon, 1).s, "RON");
+    p.fillRect(58, 411, 1110, 1, edge);
     p.text(58, 441, "MINI STATS ENGINE FEED", 15, muted, -1);
-    p.text(1222, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
+    p.text(1162, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
   }
 }
 } // namespace z_jcw
