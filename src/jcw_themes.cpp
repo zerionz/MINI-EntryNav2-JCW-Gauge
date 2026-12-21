@@ -1415,9 +1415,9 @@ unsigned be32(const Byte *p) {
   return ((unsigned)p[0] << 24) | ((unsigned)p[1] << 16) | ((unsigned)p[2] << 8) | p[3];
 }
 
-// Decode the unmodified, locally supplied 650x650 RGBA PNG. The allowlisted
+// Decode the committed 650x650 RGBA PNG. The allowlisted
 // size/format and bounded allocations keep this asset path independent of HMI
-// framework codecs. The photo is kept out of the public source repository.
+// framework codecs.
 const Byte *officialPixels() {
   static Byte *pixels = 0;
   static bool attempted = false;
@@ -1497,7 +1497,7 @@ void logo(Canvas &p) {
     }
     return;
   }
-  // Source-free fallback for host builds and public source checkouts.
+  // Fallback if the installed logo asset is missing or damaged.
   p.fillRect(56, 20, 55, 10, white);
   p.fillRect(67, 37, 44, 10, white);
   p.thickLine(105, 25, 120, 14, white, 10);
@@ -1654,6 +1654,7 @@ void drawHome(Canvas &p, const View &v) {
 void drawOther(Canvas &p, const View &v, int page) {
   const char *names[] = {"", "FUEL & TRIP", "PERFORMANCE", "VEHICLE STATUS"};
   shell(p, v, names[page]);
+  p.text(58, 80, names[page], 15, white, -1);
   if (page == 1) {
     tile(p, 58, 93, 360, "FUEL LEVEL", Num(v, 20, 1).s, "L");
     tile(p, 460, 93, 360, "RANGE", Num(v, 21, 0).s, "km");
@@ -1661,6 +1662,16 @@ void drawOther(Canvas &p, const View &v, int page) {
     tile(p, 58, 200, 360, "TRIP DISTANCE", Num(v, 26, 1).s, "km");
     tile(p, 460, 200, 360, "TRIP FUEL", Num(v, 23, 1).s, "L");
     tile(p, 862, 200, 360, "TRIP AVERAGE", Num(v, 22, 1).s, "L/100");
+    tile(p, 58, 307, 360, "LIVE CONSUMPTION", Num(v, 24, 1).s, "L/100");
+    tile(p, 460, 307, 360, "IDLE FUEL RATE", Num(v, 25, 1).s, "L/h");
+    tile(p, 862, 307, 360, "TRIP TIME", Num(v, 27, 0).s, "min");
+    p.text(58, 407, "CONSUMPTION HISTORY  /  10 s intervals", 15, muted, -1);
+    for (int i = 0; i < 30; ++i) {
+      int x = 58 + i * 39;
+      int h = v.historyOk[i] ? (int)(sat(v.history[i] / 20.0) * 42.0) : 0;
+      p.fillRect(x, 454 - h, 29, h, i == 29 ? red : white);
+    }
+    p.fillRect(58, 455, 1164, 1, edge);
   } else if (page == 2) {
     tile(p, 58, 93, 360, "0-100", Num(v, 30, 2).s, "s");
     tile(p, 460, 93, 360, "BEST 0-100", Num(v, 31, 2).s, "s");
@@ -1668,6 +1679,17 @@ void drawOther(Canvas &p, const View &v, int page) {
     tile(p, 58, 200, 360, "80-120", Num(v, 33, 2).s, "s");
     tile(p, 460, 200, 360, "100-0", Num(v, 34, 1).s, "m");
     tile(p, 862, 200, 360, "SPEED", Num(v, 28, 0).s, "km/h");
+    tile(p, 58, 307, 360, "LIVE TIMER", Num(v, 29, 2).s, "s");
+    tile(p, 460, 307, 360, "QUARTER MILE", Num(v, 35, 2).s, "s");
+    const char *status = "--";
+    if (valid(v, 36)) {
+      int s = (int)v.v[36];
+      status = s == 1 ? "READY" : (s == 2 ? "RUNNING" : (s == 3 ? "FINISHED" : (s == 4 ? "BRAKING" : "--")));
+    }
+    tile(p, 862, 307, 360, "RUN STATUS", status, "", cyan);
+    p.fillRect(58, 411, 1164, 1, edge);
+    p.text(58, 441, "TIMING USES VEHICLE SPEED", 15, muted, -1);
+    p.text(1222, 441, "LAST AND BEST RESULTS", 15, muted, 1);
   } else {
     tile(p, 58, 93, 360, "OUTSIDE", Num(v, 39, 0).s, "°C");
     tile(p, 460, 93, 360, "INSIDE", Num(v, 40, 0).s, "°C");
@@ -1675,6 +1697,20 @@ void drawOther(Canvas &p, const View &v, int page) {
     tile(p, 58, 200, 360, "BATTERY SOC", Num(v, 42, 0).s, "%");
     tile(p, 460, 200, 360, "BC FUEL", Num(v, 44, 1).s, "L/100");
     tile(p, 862, 200, 360, "BC SPEED", Num(v, 45, 0).s, "km/h");
+    tile(p, 58, 307, 360, "STEERING ANGLE", Num(v, 38, 0).s, "°");
+    const char *engine = "--";
+    if (valid(v, 43)) {
+      int e = (int)v.v[43];
+      engine = e == 0 ? "OFF" : (e == 1 ? "STARTING" : (e == 2 ? "RUNNING" : "--"));
+    }
+    tile(p, 460, 307, 360, "ENGINE", engine, "", cyan);
+    char delta[32];
+    if (valid(v, 39) && valid(v, 40)) snprintf(delta, sizeof delta, "%.0f", v.v[39] - v.v[40]);
+    else strcpy(delta, "--");
+    tile(p, 862, 307, 360, "OUTSIDE - INSIDE", delta, "°C");
+    p.fillRect(58, 411, 1164, 1, edge);
+    p.text(58, 441, "LIVE VEHICLE STATUS", 15, muted, -1);
+    p.text(1222, 441, "UNAVAILABLE VALUES SHOW --", 15, muted, 1);
   }
 }
 } // namespace z_jcw
