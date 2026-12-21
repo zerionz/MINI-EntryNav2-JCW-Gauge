@@ -96,7 +96,7 @@ inline bool settingField(const char* text, const char* name, int count, int* out
 // Reads what formatSettings wrote; missing, broken or out-of-range values keep their default.
 inline void parseSettings(Settings& st, const char* text) {
     for (int s = 0; s < kSettingCount; ++s) settingField(text, settingKey(s), settingCount(s), &settingRef(st, s));
-    settingField(text, "screen", ids::kScreenCount, &st.screen);
+    settingField(text, "screen", 6, &st.screen); // native Engine Details uses saved screen 5
 }
 
 // ---- units ------------------------------------------------------------------------------------------------------------

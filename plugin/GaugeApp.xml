@@ -17,6 +17,7 @@
       <hmiAction id="11" target="15" />
       <hmiAction id="13" target="16" />
       <hmiAction id="14" target="17" />
+      <hmiAction id="23" target="21" />
     </actions>
     <models>
       <textIdModel id="86" textId="270">
@@ -58,12 +59,17 @@
       <textIdModel id="84" textId="264">
         <synonyms />
       </textIdModel>
+      <raImageModel id="4099" />
+      <textIdModel id="96" textId="266">
+        <synonyms />
+      </textIdModel>
     </models>
     <events>
       <focusEvent id="90" target="10" />
       <focusEvent id="92" target="15" />
       <focusEvent id="93" target="16" />
       <focusEvent id="94" target="17" />
+      <focusEvent id="95" target="21" />
     </events>
     <hmiStates>
       <hmiState id="10" text="JCW Gauge" textModel="3">
@@ -72,8 +78,9 @@
           <button action="11" id="611" model="82" text="Fuel &amp; Trip" />
           <button action="13" id="612" model="83" text="Performance" />
           <button action="14" id="613" model="84" text="Vehicle Status" />
+          <button action="23" id="614" model="96" text="Engine Details" />
           <separator id="605" />
-          <button action="19" id="614" model="85" text="Theme" />
+          <button action="19" id="615" model="85" text="Theme" />
         </optionComponents>
         <components>
           <image id="299" model="99">
@@ -119,6 +126,20 @@
       <hmiState id="17" text="Vehicle Status" textModel="84" parentId="10">
         <components>
           <image id="3299" model="3099">
+            <properties>
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+              <property id="9" value="1280" />
+              <property id="10" value="480" />
+              <property id="20" value="0" />
+              <property id="21" value="0" />
+            </properties>
+          </image>
+        </components>
+      </hmiState>
+      <hmiState id="21" text="Engine Details" textModel="96" parentId="10">
+        <components>
+          <image id="4299" model="4099">
             <properties>
               <property id="2" value="false" />
               <property id="3" value="true" />

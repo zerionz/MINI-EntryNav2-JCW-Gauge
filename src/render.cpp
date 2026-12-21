@@ -7,6 +7,7 @@
 #include "app.hpp"
 #include "jcw_draw.hpp"
 #include "jcw_png.hpp"
+#include "engine_feed.hpp"
 
 namespace ga {
 namespace {
@@ -16,13 +17,78 @@ unsigned char* rgb = NULL;
 unsigned char* png = NULL;
 bool buffersHeld = false;
 jcw::Encoder g_encoder;
-jcw::View shown[4]; bool valid[4]; int shownTheme[4];
+jcw::View shown[5]; bool valid[5]; int shownTheme[5];
 long lastMotion;
-long lastDrawMs[4];
+long lastDrawMs[5];
+feed::Data engineData;
+long feedAtMs = -1;
+bool feedWanted = false, feedReleasePending = false, feedStop = false, feedStarted = false;
+pthread_t feedThreadId;
+pthread_mutex_t feedMutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t feedCond = PTHREAD_COND_INITIALIZER;
 long lastFallbackMs;
 long lastWarmupMs;
 double brakePeakFrac;
 pthread_mutex_t drawMutex = PTHREAD_MUTEX_INITIALIZER;
+
+void* feedThreadMain(void*) {
+    for (;;) {
+        pthread_mutex_lock(&feedMutex);
+        while (!feedWanted && !feedReleasePending && !feedStop)
+            pthread_cond_wait(&feedCond, &feedMutex);
+        bool stop = feedStop, release = feedReleasePending;
+        feedReleasePending = false;
+        pthread_mutex_unlock(&feedMutex);
+        if (release || stop) {
+            char response[64];
+            feed::request("RELEASE_ENGINE_FEED\n", response, sizeof response, 1500);
+            if (stop) break;
+            continue;
+        }
+        char response[2048]; feed::Data received;
+        bool ok = feed::request("GET_ENGINE_FEED\n", response, sizeof response, 1500) &&
+                  feed::parse(response, received);
+        pthread_mutex_lock(&feedMutex);
+        if (feedWanted && !feedStop && ok) {
+            engineData = received;
+            feedAtMs = monoMs();
+        } else {
+            engineData = feed::Data(); feedAtMs = -1;
+            if (!feedWanted) feedReleasePending = true;
+        }
+        pthread_mutex_unlock(&feedMutex);
+        usleep(500000);
+    }
+    return NULL;
+}
+
+void feedSetWanted(bool wanted) {
+    pthread_mutex_lock(&feedMutex);
+    if (wanted && !feedStarted) {
+        feedStop = false;
+        if (pthread_create(&feedThreadId, NULL, &feedThreadMain, NULL) == 0) feedStarted = true;
+    }
+    if (feedWanted && !wanted) {
+        feedReleasePending = true;
+        engineData = feed::Data(); feedAtMs = -1;
+    }
+    feedWanted = wanted && feedStarted;
+    pthread_cond_signal(&feedCond);
+    pthread_mutex_unlock(&feedMutex);
+}
+
+void feedShutdown() {
+    pthread_mutex_lock(&feedMutex);
+    bool join = feedStarted;
+    feedStop = true; feedWanted = false; feedReleasePending = join;
+    engineData = feed::Data(); feedAtMs = -1;
+    pthread_cond_signal(&feedCond);
+    pthread_mutex_unlock(&feedMutex);
+    if (join) pthread_join(feedThreadId, NULL);
+    pthread_mutex_lock(&feedMutex);
+    feedStarted = false; feedStop = false; feedReleasePending = false;
+    pthread_mutex_unlock(&feedMutex);
+}
 
 bool ensureBuffersLocked() {
     if (!rgb) rgb = static_cast<unsigned char*>(malloc(jcw::row * jcw::height));
@@ -82,6 +148,12 @@ void quantizeView(jcw::View& q, const jcw::View& v) {
         if (v.historyOk[i]) {
             q.historyOk[i] = true;
             q.history[i] = snap(v.history[i], 0.1);
+        }
+    }
+    for (int i = 0; i < jcw::kEngineSignalCount; ++i) {
+        if (v.engineOk[i]) {
+            q.engineOk[i] = true;
+            q.engine[i] = snap(v.engine[i], i == jcw::kLambda ? 0.001 : 0.1);
         }
     }
 }
@@ -173,7 +245,7 @@ void snapshot(jcw::View& v, int page, int theme, long now) {
         field(v,32,p.r60100>=0,p.r60100/1000.0); field(v,33,p.r80120>=0,p.r80120/1000.0);
         field(v,34,p.rBrake>=0,p.rBrake); field(v,35,p.rQuarter>=0,p.rQuarter/1000.0);
         field(v,36,p.hasPrev,p.run && p.done100 ? eng::kPerfStop : p.status());
-    } else {
+    } else if (page == 3) {
         field(v,38,m.hasSteer,m.steer);
         field(v,39,m.hasTempExt,m.tempExt);
         field(v,40,m.hasTempInt,m.tempInt);
@@ -216,7 +288,7 @@ void snapshot(jcw::View& v, int page, int theme, long now) {
 }
 
 int renderScreen(const FrameSink& sink,int page,RenderMode mode) {
-    if(page<0 || page>3) return 0;
+    if(page<0 || page>4) return 0;
     MutexLock serial(drawMutex);
     jcw::View v; memset(&v,0,sizeof(v));
     long now=monoMs();
@@ -227,6 +299,15 @@ int renderScreen(const FrameSink& sink,int page,RenderMode mode) {
         if (theme < 0 || theme >= jcw::kThemeCount) theme = 0;
         snapshot(v,page,theme,now);
     }
+    pthread_mutex_lock(&feedMutex);
+    if (((theme == jcw::kThemeZJcw && page == 0) || page == 4) &&
+        feedAtMs >= 0 && now - feedAtMs <= 2000) {
+        for (int i = 0; i < jcw::kEngineSignalCount; ++i) {
+            v.engineOk[i] = engineData.ok[i];
+            v.engine[i] = engineData.value[i];
+        }
+    }
+    pthread_mutex_unlock(&feedMutex);
     jcw::View q; quantizeView(q, v);
     // Include time for the G trail only while it is changing/fading, throttled to 400ms for fade-only ticks.
     bool motion=page==0 && (q.ok[8]!=shown[0].ok[8] || q.ok[9]!=shown[0].ok[9] ||
@@ -241,7 +322,7 @@ int renderScreen(const FrameSink& sink,int page,RenderMode mode) {
     if(!ensureBuffersLocked()) return 0;
     jcw::View paint=v;
     field(paint,37,valid[page] || page!=0 || v.ok[8] || v.ok[9],now/1000.0);
-    const int stateIds[]={10,15,16,17};
+    const int stateIds[]={10,15,16,17,21};
     jcw::drawTheme(theme,stateIds[page],paint,rgb);
     unsigned n=g_encoder.encode(rgb,png);
     if(!n || !sink.send(sink.ctx,99+1000*page,png,n)) return 0;
@@ -257,7 +338,10 @@ void renderVisible(const FrameSink& sink) {
         subAtMs = g_state.subscribedAtMs;
         graphicSeen = g_state.seen[eng::kGraphic];
     }
-    if (page >= 0 && page <= 3) {
+    int theme;
+    { MutexLock lock(g_dataMutex); theme = g_state.settings.color; }
+    feedSetWanted((theme == jcw::kThemeZJcw && page == 0) || page == 4);
+    if (page >= 0 && page <= 4) {
         renderScreen(sink, page, kOnlyChanged);
         return;
     }
@@ -269,7 +353,7 @@ void renderVisible(const FrameSink& sink) {
         {
             MutexLock serial(drawMutex);
             if (lastWarmupMs < 0 || now - lastWarmupMs >= 2000) {
-                for (int p = 0; p < 4; ++p) {
+                for (int p = 0; p < 5; ++p) {
                     if (!valid[p]) { nextInit = p; break; }
                 }
                 if (nextInit >= 0) lastWarmupMs = now;
@@ -311,9 +395,13 @@ void invalidateScreens(bool resetPeaks) {
     lastMotion=-1;
     lastFallbackMs=-1;
     lastWarmupMs=-1;
+    pthread_mutex_lock(&feedMutex);
+    engineData = feed::Data(); feedAtMs = -1;
+    pthread_mutex_unlock(&feedMutex);
     if (resetPeaks) brakePeakFrac=0;
 }
 void releaseRenderer() {
+    feedShutdown();
     MutexLock lock(drawMutex);
     releaseBuffersLocked();
 }
@@ -321,8 +409,9 @@ int screenForTitle(const char* t) {
     const char* const names[][7]={{"JCW","JCW Gauge","运动仪表","JCW HOME","Sport Monitor","GAUGE APP","Home"},
         {"油耗与行程","JCW TRIP","Fuel and trip","Fuel & Trip","Trip","Spalanie i trasa",0},
         {"性能计时","JCW PERFORMANCE","Performance","Pomiary",0,0,0},
-        {"车辆状态","JCW VEHICLE","Vehicle Status","Vehicle",0,0,0}};
-    for(int i=0;i<4;++i) for(int j=0;j<7 && names[i][j];++j)
+        {"车辆状态","JCW VEHICLE","Vehicle Status","Vehicle",0,0,0},
+        {"Engine Details","JCW ENGINE DETAILS",0,0,0,0,0}};
+    for(int i=0;i<5;++i) for(int j=0;j<7 && names[i][j];++j)
         if(!strcasecmp(t,names[i][j])) return i;
     return -1;
 }

@@ -20,7 +20,8 @@ HOST_SO_FLAGS := -Wl,-undefined,dynamic_lookup
 endif
 
 .PHONY: check clean
-check: $(OUT)/test_jcw_snapshot $(OUT)/test_jcw_stats $(OUT)/test_cds_values $(OUT)/app_host_test $(OUT)/libGaugeApp.so $(OUT)/libGaugeApp-entrynav2.so
+check: $(OUT)/test_jcw_snapshot $(OUT)/test_jcw_stats $(OUT)/test_cds_values $(OUT)/test_engine_feed $(OUT)/app_host_test $(OUT)/libGaugeApp.so $(OUT)/libGaugeApp-entrynav2.so
+	$(OUT)/test_engine_feed
 	$(OUT)/test_jcw_snapshot
 	$(OUT)/test_jcw_stats
 	$(OUT)/test_cds_values
@@ -49,6 +50,9 @@ $(OUT)/test_jcw_snapshot: test_jcw_snapshot.cpp ../src/render.cpp $(wildcard ../
 	$(CXX) -std=gnu++98 $(WARN) -I../src -o $@ test_jcw_snapshot.cpp ../src/render.cpp -lz -lpthread
 
 $(OUT)/test_jcw_stats: test_jcw_stats.cpp $(wildcard ../src/*.hpp) | $(OUT)
+	$(CXX) -std=gnu++98 $(WARN) -I../src -o $@ $<
+
+$(OUT)/test_engine_feed: test_engine_feed.cpp ../src/engine_feed.hpp ../src/jcw_draw.hpp | $(OUT)
 	$(CXX) -std=gnu++98 $(WARN) -I../src -o $@ $<
 
 $(OUT)/test_cds_values: test_cds_values.cpp $(wildcard ../src/*.hpp) | $(OUT)
